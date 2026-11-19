@@ -1,0 +1,203 @@
+import uuid
+from decimal import Decimal
+from typing import List, Optional
+from fastapi import HTTPException, status
+from sqlalchemy.orm import Session
+
+from app.models.master_data import Product, ProductSize
+from app.models.production import (
+    PackingRecord,
+    ProductionBatch,
+    ProductionBatchStatus,
+    QualityRecord,
+)
+from app.repositories.production import PackingRepository, ProductionRepository
+from app.schemas.production import (
+    PackingRecordCreate,
+    PackingRecordResponse,
+    ProductionBatchCreate,
+    ProductionBatchResponse,
+    QualityCheckCreate,
+    QualityRecordResponse,
+)
+
+
+class ProductionService:
+    def __init__(self, db: Session):
+        self.db = db
+        self.prod_repo = ProductionRepository(db)
+        self.packing_repo = PackingRepository(db)
+
+    def create_production_batch(self, data: ProductionBatchCreate, supervisor_id: uuid.UUID) -> ProductionBatchResponse:
+        existing = self.prod_repo.get_by_batch_number(data.batch_number)
+        if existing:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Production batch '{data.batch_number}' already exists."
+            )
+
+        prod = self.db.get(Product, data.product_id)
+        if not prod:
+            raise HTTPException(status_code=404, detail="Product not found.")
+        size = self.db.get(ProductSize, data.product_size_id)
+        if not size or size.product_id != data.product_id:
+            raise HTTPException(status_code=400, detail="Invalid product size for this product.")
+
+        batch = ProductionBatch(
+            batch_number=data.batch_number.strip(),
+            product_id=data.product_id,
+            product_size_id=data.product_size_id,
+            production_date=data.production_date,
+            total_produced_quantity=data.total_produced_quantity,
+            supervisor_id=supervisor_id,
+            status=ProductionBatchStatus.PENDING_QC,
+            remarks=data.remarks,
+        )
+        created = self.prod_repo.create(batch)
+        return self._batch_to_dto(created)
+
+    def record_quality_check(
+        self,
+        batch_id: uuid.UUID,
+        data: QualityCheckCreate,
+        inspector_id: uuid.UUID
+    ) -> ProductionBatchResponse:
+        batch = self.prod_repo.get_with_quality(batch_id)
+        if not batch:
+            raise HTTPException(status_code=404, detail="Production batch not found.")
+
+        sum_quantities = (
+            data.accepted_quantity
+            + data.rejected_quantity
+            + data.pending_inspection_quantity
+            + data.rework_quantity
+        )
+        if sum_quantities > batch.total_produced_quantity:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=(
+                    f"Quality quantities total ({sum_quantities}) exceeds "
+                    f"total produced quantity ({batch.total_produced_quantity})."
+                )
+            )
+
+        qc = QualityRecord(
+            production_batch_id=batch.id,
+            inspection_date=data.inspection_date,
+            inspector_id=inspector_id,
+            accepted_quantity=data.accepted_quantity,
+            rejected_quantity=data.rejected_quantity,
+            pending_inspection_quantity=data.pending_inspection_quantity,
+            rework_quantity=data.rework_quantity,
+            remarks=data.remarks,
+        )
+        self.db.add(qc)
+
+        if data.pending_inspection_quantity == Decimal("0.000"):
+            batch.status = ProductionBatchStatus.QC_COMPLETED
+
+        self.db.commit()
+        return self._batch_to_dto(self.prod_repo.get_with_quality(batch.id))
+
+    def get_production_batch(self, batch_id: uuid.UUID) -> ProductionBatchResponse:
+        batch = self.prod_repo.get_with_quality(batch_id)
+        if not batch:
+            raise HTTPException(status_code=404, detail="Production batch not found.")
+        return self._batch_to_dto(batch)
+
+    def list_production_batches(self, **kwargs) -> List[ProductionBatchResponse]:
+        batches = self.prod_repo.list_batches(**kwargs)
+        return [self._batch_to_dto(b) for b in batches]
+
+    # =========================================================================
+    # Packing Records
+    # =========================================================================
+    def create_packing_record(self, data: PackingRecordCreate, supervisor_id: uuid.UUID) -> PackingRecordResponse:
+        existing = self.packing_repo.get_by_packing_number(data.packing_number)
+        if existing:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Packing record '{data.packing_number}' already exists."
+            )
+
+        prod = self.db.get(Product, data.product_id)
+        if not prod:
+            raise HTTPException(status_code=404, detail="Product not found.")
+        size = self.db.get(ProductSize, data.product_size_id)
+        if not size or size.product_id != data.product_id:
+            raise HTTPException(status_code=400, detail="Invalid product size for this product.")
+
+        if data.production_batch_id:
+            pb = self.db.get(ProductionBatch, data.production_batch_id)
+            if not pb:
+                raise HTTPException(status_code=404, detail="Production batch not found.")
+
+        # Total packed weight calculation / validation
+        calculated_weight = Decimal(data.number_of_bags) * data.weight_per_bag_kg
+        if data.total_packed_weight_kg is not None:
+            if data.total_packed_weight_kg != calculated_weight:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Total packed weight {data.total_packed_weight_kg} does not match sum of bags ({calculated_weight} KG)."
+                )
+            total_weight = data.total_packed_weight_kg
+        else:
+            total_weight = calculated_weight
+
+        packing = PackingRecord(
+            packing_number=data.packing_number.strip(),
+            product_id=data.product_id,
+            product_size_id=data.product_size_id,
+            production_batch_id=data.production_batch_id,
+            number_of_bags=data.number_of_bags,
+            weight_per_bag_kg=data.weight_per_bag_kg,
+            total_packed_weight_kg=total_weight,
+            packing_date=data.packing_date,
+            supervisor_id=supervisor_id,
+            remarks=data.remarks,
+        )
+        created = self.packing_repo.create(packing)
+        return self._packing_to_dto(created)
+
+    def list_packing_records(self, **kwargs) -> List[PackingRecordResponse]:
+        records = self.packing_repo.list_records(**kwargs)
+        return [self._packing_to_dto(r) for r in records]
+
+    def _batch_to_dto(self, batch: ProductionBatch) -> ProductionBatchResponse:
+        prod = self.db.get(Product, batch.product_id)
+        size = self.db.get(ProductSize, batch.product_size_id)
+        return ProductionBatchResponse(
+            id=batch.id,
+            batch_number=batch.batch_number,
+            product_id=batch.product_id,
+            product_size_id=batch.product_size_id,
+            production_date=batch.production_date,
+            total_produced_quantity=batch.total_produced_quantity,
+            supervisor_id=batch.supervisor_id,
+            status=batch.status,
+            remarks=batch.remarks,
+            created_at=batch.created_at,
+            product_name=prod.name if prod else None,
+            size_name=size.size_name if size else None,
+            quality_records=[QualityRecordResponse.model_validate(q) for q in batch.quality_records],
+        )
+
+    def _packing_to_dto(self, record: PackingRecord) -> PackingRecordResponse:
+        prod = self.db.get(Product, record.product_id)
+        size = self.db.get(ProductSize, record.product_size_id)
+        return PackingRecordResponse(
+            id=record.id,
+            packing_number=record.packing_number,
+            product_id=record.product_id,
+            product_size_id=record.product_size_id,
+            production_batch_id=record.production_batch_id,
+            number_of_bags=record.number_of_bags,
+            weight_per_bag_kg=record.weight_per_bag_kg,
+            total_packed_weight_kg=record.total_packed_weight_kg,
+            packing_date=record.packing_date,
+            supervisor_id=record.supervisor_id,
+            remarks=record.remarks,
+            created_at=record.created_at,
+            product_name=prod.name if prod else None,
+            size_name=size.size_name if size else None,
+        )

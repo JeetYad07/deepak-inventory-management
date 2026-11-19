@@ -1,0 +1,91 @@
+import uuid
+from typing import Annotated, List, Optional
+from fastapi import APIRouter, Depends, Query, status
+from sqlalchemy.orm import Session
+
+from app.core.dependencies import (
+    get_current_active_user,
+    require_owner,
+    require_supervisor_or_owner,
+)
+from app.db.session import get_db
+from app.models.user import User
+from app.schemas.daily_work import (
+    WorkRateCreate,
+    WorkRateResponse,
+    WorkRateUpdate,
+    WorkerEarningsResponse,
+    WorkerPaymentCreate,
+    WorkerPaymentResponse,
+)
+from app.services.daily_work_service import DailyWorkService
+
+# Router for /work-rates
+rates_router = APIRouter()
+
+# Router for /worker-payments and /workers/{id}/...
+payments_router = APIRouter()
+
+
+@rates_router.get("", response_model=List[WorkRateResponse], summary="List work rates")
+def list_work_rates(
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
+    work_type_id: Optional[uuid.UUID] = Query(None),
+    active_only: bool = Query(False),
+) -> List[WorkRateResponse]:
+    service = DailyWorkService(db)
+    return service.list_work_rates(work_type_id=work_type_id, active_only=active_only)
+
+
+@rates_router.post("", response_model=WorkRateResponse, status_code=status.HTTP_201_CREATED, summary="Create a new work rate (Owner only)")
+def create_work_rate(
+    data: WorkRateCreate,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(require_owner)],
+) -> WorkRateResponse:
+    service = DailyWorkService(db)
+    return service.create_work_rate(data)
+
+
+@rates_router.put("/{id}", response_model=WorkRateResponse, summary="Update work rate (Owner only)")
+def update_work_rate(
+    id: uuid.UUID,
+    data: WorkRateUpdate,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(require_owner)],
+) -> WorkRateResponse:
+    service = DailyWorkService(db)
+    return service.update_work_rate(id, data)
+
+
+@payments_router.post("/worker-payments", response_model=WorkerPaymentResponse, status_code=status.HTTP_201_CREATED, summary="Record a worker payment")
+def create_worker_payment(
+    data: WorkerPaymentCreate,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(require_supervisor_or_owner)],
+) -> WorkerPaymentResponse:
+    service = DailyWorkService(db)
+    return service.record_payment(data, current_user.id)
+
+
+@payments_router.get("/workers/{id}/payments", response_model=List[WorkerPaymentResponse], summary="Get worker payment history")
+def list_worker_payments(
+    id: uuid.UUID,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
+    skip: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=1000),
+) -> List[WorkerPaymentResponse]:
+    service = DailyWorkService(db)
+    return service.list_payments(id, skip=skip, limit=limit)
+
+
+@payments_router.get("/workers/{id}/earnings", response_model=WorkerEarningsResponse, summary="Get worker earnings and balance summary")
+def get_worker_earnings(
+    id: uuid.UUID,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
+) -> WorkerEarningsResponse:
+    service = DailyWorkService(db)
+    return service.get_worker_earnings(id)

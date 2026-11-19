@@ -1,0 +1,313 @@
+# Manufacturing Production & Worker Management System (Backend)
+
+A production-ready, highly normalized, audit-compliant backend built with **FastAPI**, **SQLAlchemy 2.0**, **PostgreSQL**, and **Alembic**. It manages component segregation, inventory ledger, worker allocation, daily work tracking (worker-wise and operation-wise), final production, quality inspection, finished goods packing, and worker earnings & payments.
+
+---
+
+## 1. Architecture & Technology Stack
+
+- **Python**: 3.12+ (tested on Python 3.13)
+- **Framework**: FastAPI (RESTful API architecture with OpenAPI / Swagger)
+- **ORM**: SQLAlchemy 2.0 (Mapped type annotations, UUID primary keys)
+- **Database**: PostgreSQL (with SQLite compatibility for fast automated testing)
+- **Migrations**: Alembic
+- **Validation**: Pydantic v2 & Pydantic Settings
+- **Authentication**: JWT (JSON Web Tokens) with standard bcrypt password hashing
+- **Testing**: pytest, httpx, TestClient
+- **Containerization**: Docker & Docker Compose
+
+### Layered Architecture
+
+```
+app/
+├── core/                   # Configuration, security utilities, and dependencies
+│   ├── config.py           # Pydantic BaseSettings loading from .env
+│   ├── security.py         # Bcrypt hashing & JWT encode/decode
+│   └── dependencies.py     # OAuth2, user extraction & RBAC role checks
+├── db/                     # Database engine, session, and initialization
+│   ├── session.py          # SessionLocal and get_db dependency
+│   ├── base.py             # Declarative Base and model registration
+│   └── init_db.py          # Database seeding logic
+├── models/                 # SQLAlchemy 2.0 ORM models
+│   ├── base.py             # TimestampMixin (UUID, created_at, updated_at)
+│   ├── user.py             # User & UserRole (OWNER, SUPERVISOR)
+│   ├── master_data.py      # Product, ProductSize, Component, Worker, WorkType
+│   ├── inventory.py        # MachineProcessing, Segregation, Stock, Ledger, Issues, Returns, Adjustments
+│   ├── daily_work.py       # DailyWorkEntry, WorkRate, WorkerPayment
+│   └── production.py       # ProductionBatch, QualityRecord, PackingRecord
+├── schemas/                # Pydantic v2 schemas for request and response validation
+├── repositories/           # Repository pattern for isolated database queries
+├── services/               # Business logic, state transitions, and ledger transactions
+├── api/                    # Versioned API routes (/api/v1)
+│   └── v1/endpoints/       # Modular routers per domain
+└── main.py                 # FastAPI application factory and error handlers
+```
+
+---
+
+## 2. Database ER Diagram
+
+```mermaid
+erDiagram
+    USERS ||--o{ PROCESSING_BATCHES : "creates"
+    USERS ||--o{ SEGREGATION_BATCHES : "supervises"
+    USERS ||--o{ MATERIAL_ISSUES : "supervises"
+    USERS ||--o{ MATERIAL_RETURNS : "supervises"
+    USERS ||--o{ STOCK_TRANSACTIONS : "records"
+    USERS ||--o{ STOCK_ADJUSTMENTS : "requests/approves"
+    USERS ||--o{ DAILY_WORK_ENTRIES : "creates"
+    USERS ||--o{ WORKER_PAYMENTS : "pays"
+
+    PRODUCTS ||--|{ PRODUCT_SIZES : "has"
+    PRODUCTS ||--o{ PROCESSING_BATCHES : "processes"
+    PRODUCTS ||--o{ SEGREGATION_ITEMS : "segregates"
+    PRODUCTS ||--o{ COMPONENT_STOCK : "holds"
+    PRODUCTS ||--o{ MATERIAL_ISSUES : "issues"
+    PRODUCTS ||--o{ DAILY_WORK_ENTRIES : "tracked in"
+    PRODUCTS ||--o{ PRODUCTION_BATCHES : "produces"
+    PRODUCTS ||--o{ PACKING_RECORDS : "packs"
+
+    COMPONENTS ||--o{ PROCESSING_OUTPUTS : "output in"
+    COMPONENTS ||--o{ SEGREGATION_ITEMS : "segregated into"
+    COMPONENTS ||--o{ COMPONENT_STOCK : "stocked"
+    COMPONENTS ||--o{ STOCK_TRANSACTIONS : "ledger entry"
+    COMPONENTS ||--o{ MATERIAL_ISSUE_ITEMS : "issued"
+    COMPONENTS ||--o{ STOCK_ADJUSTMENTS : "adjusted"
+
+    WORKERS ||--o{ MATERIAL_ISSUES : "receives"
+    WORKERS ||--o{ DAILY_WORK_ENTRIES : "performs"
+    WORKERS ||--o{ WORKER_PAYMENTS : "receives payment"
+
+    WORK_TYPES ||--o{ DAILY_WORK_ENTRIES : "categorizes"
+    WORK_TYPES ||--o{ WORK_RATES : "has rates"
+
+    PROCESSING_BATCHES ||--o{ PROCESSING_OUTPUTS : "yields"
+    PROCESSING_BATCHES ||--o{ SEGREGATION_BATCHES : "segregated by"
+
+    SEGREGATION_BATCHES ||--|{ SEGREGATION_ITEMS : "contains"
+
+    MATERIAL_ISSUES ||--|{ MATERIAL_ISSUE_ITEMS : "contains"
+    MATERIAL_ISSUES ||--o{ MATERIAL_RETURNS : "has returns"
+    MATERIAL_RETURNS ||--|{ MATERIAL_RETURN_ITEMS : "contains"
+    MATERIAL_ISSUE_ITEMS ||--o{ MATERIAL_RETURN_ITEMS : "tracks"
+
+    PRODUCTION_BATCHES ||--o{ QUALITY_RECORDS : "inspected by"
+    PRODUCTION_BATCHES ||--o{ PACKING_RECORDS : "packed by"
+```
+
+---
+
+## 3. Core Business Workflows & Invariants
+
+### A. Machine Processing & Segregation
+1. Machine processing records raw material input in KG and component output estimates.
+2. Machine processing output **never increases warehouse component stock directly**.
+3. Component stock is posted **only upon explicit confirmation of a segregation batch** (`POST /api/v1/segregation-batches/{id}/confirm`).
+4. Re-confirming or editing a confirmed segregation batch is blocked to prevent duplicate inventory postings.
+
+### B. Component Inventory Ledger
+1. Warehouse stock is tracked by the triad `(product_id, product_size_id, component_id)`.
+2. Every stock mutation is recorded as an immutable row in `stock_transactions` with `transaction_type`, signed `quantity`, `balance_after`, `reference_type`, and `reference_id`.
+3. Warehouse stock is guaranteed non-negative via database constraints and row-level locks (`with_for_update`).
+
+### C. Worker Material Balance (Issue, Return, Consumption, Scrap)
+1. Materials issued to workers leave the warehouse immediately:
+   $$\text{Warehouse Available Stock} \leftarrow \text{Warehouse Available Stock} - \text{Quantity Issued}$$
+2. Worker-held material balance is governed by:
+   $$\text{Outstanding Quantity} = \text{Issued} - \text{Returned} - \text{Consumed} - \text{Scrapped}$$
+3. Returns add back to available warehouse stock.
+4. Consumption and Scrap reduce worker outstanding balance without increasing warehouse stock.
+5. Returning, consuming, or scrapping more than the outstanding quantity is strictly prohibited.
+
+### D. Daily Work Tracking & Earnings
+1. Supports two UI entry workflows saving into a single unified table `daily_work_entries`:
+   - **Worker-wise**: 1 Worker $\to$ Product $\to$ Size $\to$ Multiple Operations & Quantities.
+   - **Operation-wise**: 1 Operation $\to$ Product $\to$ Size $\to$ Multiple Workers & Quantities.
+2. Prevents accidental duplicate submissions via unique constraint on `(worker_id, product_id, product_size_id, work_type_id, work_date)`.
+3. Stores `applicable_rate` on the work entry snapshot. Updating global work rates in the future **never alters historical earnings**.
+4. Net Worker Balance:
+   $$\text{Outstanding Balance} = \sum \text{Daily Work Earnings} - \sum \text{Recorded Worker Payments}$$
+
+### E. Quality Inspection & Packing
+1. Production batch tracks piece output.
+2. Quality inspection validates:
+   $$\text{Accepted} + \text{Rejected} + \text{Pending Inspection} + \text{Rework} \le \text{Total Produced Quantity}$$
+3. Packing records weigh finished goods in bags:
+   $$\text{Total Packed Weight (KG)} = \text{Number of Bags} \times \text{Weight Per Bag (KG)}$$
+4. Weight and piece counts are strictly decoupled (stored as high-precision `Decimal`).
+
+### F. Stock Adjustment Workflow
+1. Supervisor requests a physical count adjustment (`POST /api/v1/stock-adjustments`).
+2. Status is `PENDING`. No inventory changes occur yet.
+3. Only the `OWNER` can approve or reject. Supervisors cannot approve their own or any adjustments.
+4. Upon approval, an `ADJUSTMENT_INCREASE` or `ADJUSTMENT_DECREASE` ledger transaction is atomically recorded.
+
+---
+
+## 4. API Endpoints Reference
+
+Base URL: `/api/v1`
+
+| Category | Method | Endpoint | Role | Description |
+|---|---|---|---|---|
+| **Auth** | POST | `/auth/login` | Public | JSON login returning access token |
+| | POST | `/auth/login-form` | Public | OAuth2 form login for Swagger UI Authorize |
+| | GET | `/auth/me` | Authenticated | Get currently authenticated user profile |
+| | POST | `/auth/register` | OWNER | Create new supervisor or owner accounts |
+| **Products** | GET | `/products` | Authenticated | List products with sizes |
+| | POST | `/products` | OWNER | Create new product |
+| | GET | `/products/{id}` | Authenticated | Get product by ID |
+| | PUT | `/products/{id}` | OWNER | Update product details |
+| | GET | `/products/{id}/sizes` | Authenticated | List sizes for a product |
+| | POST | `/products/{id}/sizes` | OWNER | Add new size to a product |
+| **Components** | GET | `/components` | Authenticated | List all components |
+| | POST | `/components` | OWNER | Create new component |
+| | PUT | `/components/{id}` | OWNER | Update component |
+| **Workers** | GET | `/workers` | Authenticated | List all workers |
+| | POST | `/workers` | OWNER | Create new worker |
+| | GET | `/workers/{id}` | Authenticated | Get worker by ID |
+| | PUT | `/workers/{id}` | OWNER | Update worker details |
+| | GET | `/workers/{id}/material-balance` | Authenticated | View worker outstanding component balances |
+| | GET | `/workers/{id}/earnings` | Authenticated | Worker earnings, payments & balance summary |
+| | GET | `/workers/{id}/payments` | Authenticated | Worker payment transaction history |
+| **Work Types** | GET | `/work-types` | Authenticated | List configurable operations |
+| | POST | `/work-types` | OWNER | Create new operation |
+| | PUT | `/work-types/{id}` | OWNER | Update / deactivate operation |
+| **Rates** | GET | `/work-rates` | Authenticated | List configured operation rates |
+| | POST | `/work-rates` | OWNER | Configure rate for operation |
+| | PUT | `/work-rates/{id}` | OWNER | Update work rate |
+| | POST | `/worker-payments` | SUPERVISOR/OWNER | Record payment to worker |
+| **Processing** | POST | `/processing-batches` | SUPERVISOR/OWNER | Record machine raw input & output |
+| | GET | `/processing-batches` | Authenticated | List machine processing batches |
+| | GET | `/processing-batches/{id}` | Authenticated | Get batch with component outputs |
+| | POST | `/processing-batches/{id}/outputs` | SUPERVISOR/OWNER | Add component outputs |
+| **Segregation**| POST | `/segregation-batches` | SUPERVISOR/OWNER | Create draft segregation batch |
+| | GET | `/segregation-batches` | Authenticated | List segregation batches |
+| | GET | `/segregation-batches/{id}` | Authenticated | Get segregation batch details |
+| | POST | `/segregation-batches/{id}/confirm` | SUPERVISOR/OWNER | Confirm segregation & post stock |
+| **Inventory** | GET | `/inventory/components` | Authenticated | Get component stock by product/size |
+| | GET | `/inventory/components/{id}` | Authenticated | Get stock across products for component |
+| | GET | `/inventory/summary` | Authenticated | High level inventory summary |
+| | GET | `/inventory/transactions` | Authenticated | Audit ledger of stock movements |
+| **Material** | POST | `/material-issues` | SUPERVISOR/OWNER | Issue components to worker |
+| | GET | `/material-issues` | Authenticated | List material issues |
+| | GET | `/material-issues/{id}` | Authenticated | Get material issue details |
+| | POST | `/material-issues/{id}/returns`| SUPERVISOR/OWNER | Record return, consumption, or scrap |
+| **Daily Work** | POST | `/daily-work/worker-wise` | SUPERVISOR/OWNER | Record work by worker |
+| | POST | `/daily-work/operation-wise` | SUPERVISOR/OWNER | Record work by operation |
+| | GET | `/daily-work` | Authenticated | List work entries with filters |
+| | GET | `/daily-work/{id}` | Authenticated | Get daily work entry by ID |
+| | PUT | `/daily-work/{id}` | SUPERVISOR/OWNER | Update work entry |
+| **Production** | POST | `/production-batches` | SUPERVISOR/OWNER | Record production batch |
+| | GET | `/production-batches` | Authenticated | List production batches |
+| | GET | `/production-batches/{id}` | Authenticated | Get production batch details |
+| | POST | `/production-batches/{id}/quality-check` | SUPERVISOR/OWNER | Record quality inspection results |
+| **Packing** | POST | `/packing-records` | SUPERVISOR/OWNER | Record packed bags & KG weight |
+| | GET | `/packing-records` | Authenticated | List packing records |
+| **Adjustments**| POST | `/stock-adjustments` | SUPERVISOR/OWNER | Request physical stock adjustment |
+| | GET | `/stock-adjustments` | Authenticated | List stock adjustment requests |
+| | POST | `/stock-adjustments/{id}/approve` | OWNER | Approve adjustment & update ledger |
+| | POST | `/stock-adjustments/{id}/reject` | OWNER | Reject adjustment request |
+| **Reports** | GET | `/reports/daily-production` | Authenticated | Daily production summary report |
+| | GET | `/reports/monthly-production`| Authenticated | Monthly production summary report |
+| | GET | `/reports/size-wise-production` | Authenticated | Size-wise production report |
+| | GET | `/reports/worker-wise-work` | Authenticated | Worker productivity report |
+| | GET | `/reports/operation-wise-work`| Authenticated | Operation quantities & amounts report |
+| | GET | `/reports/inventory` | Authenticated | Component warehouse inventory report |
+| | GET | `/reports/worker-held-stock`| Authenticated | Worker-held material balance report |
+| | GET | `/reports/packing` | Authenticated | Finished goods packing report |
+| | GET | `/reports/worker-earnings` | Authenticated | Worker earnings & payments summary |
+
+---
+
+## 5. Getting Started
+
+### Prerequisites
+- Python 3.12+ (or Docker & Docker Compose)
+- PostgreSQL (if running locally without Docker)
+
+### Option A: Running with Docker Compose (Recommended for Production)
+
+1. Copy the environment variables:
+   ```bash
+   cp .env.example .env
+   ```
+2. Start the database and API containers:
+   ```bash
+   docker-compose up --build -d
+   ```
+3. Run the database seed script:
+   ```bash
+   docker-compose exec api python scripts/seed_db.py
+   ```
+4. Access Swagger UI at `http://localhost:8000/docs`.
+
+---
+
+### Option B: Running Locally
+
+1. Create and activate a Python virtual environment:
+   ```bash
+   python3 -m venv .venv
+   source .venv/bin/activate
+   ```
+2. Install dependencies:
+   ```bash
+   pip install -r requirements.txt
+   ```
+3. Configure environment variables in `.env`:
+   ```bash
+   cp .env.example .env
+   ```
+4. Run database migrations:
+   ```bash
+   alembic upgrade head
+   ```
+5. Seed initial master data:
+   ```bash
+   python scripts/seed_db.py
+   ```
+6. Start the API server:
+   ```bash
+   uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+   ```
+7. Open interactive documentation:
+   - Swagger UI: [http://localhost:8000/docs](http://localhost:8000/docs)
+   - ReDoc: [http://localhost:8000/redoc](http://localhost:8000/redoc)
+
+---
+
+## 6. Seed Credentials
+
+The database initialization script (`scripts/seed_db.py`) sets up two initial users:
+
+| Role | Email | Password |
+|---|---|---|
+| **OWNER** | `owner@manufacturing.com` | `AdminOwnerPassword123!` |
+| **SUPERVISOR** | `supervisor@manufacturing.com` | `SupervisorPassword123!` |
+
+---
+
+## 7. Running Automated Tests
+
+Run the full pytest test suite:
+```bash
+pytest -v
+```
+
+All 26 unit and integration test scenarios cover:
+- Password hashing & JWT generation/expiration
+- Role-based access control (Owner vs Supervisor)
+- Product and size master data setup & uniqueness
+- Machine processing and segregation workflow
+- Single-point inventory posting upon segregation confirmation
+- Material issue, stock deduction, and worker balance tracking
+- Worker returns, consumption, and scrap accounting
+- Worker-wise and Operation-wise daily work entries
+- Duplicate work submission prevention
+- Historical work rate immutability & worker payments
+- Production batch quality inspection constraints
+- Bag count and KG weight packing verification
+- Stock adjustment request & Owner approval workflow
+- Concurrency and negative warehouse stock prevention
+- All analytical and operational report endpoints

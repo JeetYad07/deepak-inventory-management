@@ -1,0 +1,235 @@
+import uuid
+from typing import List, Optional
+from fastapi import HTTPException, status
+from sqlalchemy.orm import Session
+
+from app.models.master_data import (
+    Component,
+    Product,
+    ProductSize,
+    WorkType,
+    Worker,
+    WorkerStatus,
+)
+from app.repositories.master_data import (
+    ComponentRepository,
+    ProductRepository,
+    WorkTypeRepository,
+    WorkerRepository,
+)
+from app.schemas.master_data import (
+    ComponentCreate,
+    ComponentUpdate,
+    ProductCreate,
+    ProductSizeCreate,
+    ProductUpdate,
+    WorkTypeCreate,
+    WorkTypeUpdate,
+    WorkerCreate,
+    WorkerUpdate,
+)
+
+
+class ProductService:
+    def __init__(self, db: Session):
+        self.db = db
+        self.repo = ProductRepository(db)
+
+    def create_product(self, data: ProductCreate) -> Product:
+        existing = self.repo.get_by_code(data.code)
+        if existing:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Product with code '{data.code}' already exists."
+            )
+        product = Product(
+            code=data.code.strip(),
+            name=data.name.strip(),
+            description=data.description,
+            is_active=data.is_active
+        )
+        created = self.repo.create(product)
+        if data.initial_sizes:
+            for size_name in data.initial_sizes:
+                size_clean = str(size_name).strip()
+                if size_clean:
+                    self.repo.add_size(created.id, size_clean)
+        return self.repo.get_with_sizes(created.id)
+
+    def get_product(self, product_id: uuid.UUID) -> Product:
+        product = self.repo.get_with_sizes(product_id)
+        if not product:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Product not found."
+            )
+        return product
+
+    def list_products(self, skip: int = 0, limit: int = 100, active_only: bool = False) -> List[Product]:
+        return self.repo.get_all_with_sizes(skip=skip, limit=limit, active_only=active_only)
+
+    def update_product(self, product_id: uuid.UUID, data: ProductUpdate) -> Product:
+        product = self.get_product(product_id)
+        if data.code and data.code.strip() != product.code:
+            existing = self.repo.get_by_code(data.code)
+            if existing and existing.id != product_id:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Product with code '{data.code}' already exists."
+                )
+        update_data = data.model_dump(exclude_unset=True)
+        self.repo.update(product, update_data)
+        return self.get_product(product_id)
+
+    def add_size(self, product_id: uuid.UUID, data: ProductSizeCreate) -> ProductSize:
+        self.get_product(product_id)  # Validate product exists
+        size_name_clean = data.size_name.strip()
+        existing_size = self.repo.get_size_by_name(product_id, size_name_clean)
+        if existing_size:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Size '{size_name_clean}' already exists for this product."
+            )
+        return self.repo.add_size(product_id, size_name_clean, data.is_active)
+
+    def get_sizes(self, product_id: uuid.UUID) -> List[ProductSize]:
+        self.get_product(product_id)
+        return self.repo.get_sizes_for_product(product_id)
+
+
+class ComponentService:
+    def __init__(self, db: Session):
+        self.db = db
+        self.repo = ComponentRepository(db)
+
+    def create_component(self, data: ComponentCreate) -> Component:
+        existing = self.repo.get_by_code(data.code)
+        if existing:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Component with code '{data.code}' already exists."
+            )
+        component = Component(
+            code=data.code.strip(),
+            name=data.name.strip(),
+            description=data.description,
+            default_unit=data.default_unit.strip().upper(),
+            is_active=data.is_active
+        )
+        return self.repo.create(component)
+
+    def get_component(self, component_id: uuid.UUID) -> Component:
+        comp = self.repo.get(component_id)
+        if not comp:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Component not found."
+            )
+        return comp
+
+    def list_components(self, skip: int = 0, limit: int = 100, active_only: bool = False) -> List[Component]:
+        return self.repo.get_all(skip=skip, limit=limit, active_only=active_only)
+
+    def update_component(self, component_id: uuid.UUID, data: ComponentUpdate) -> Component:
+        comp = self.get_component(component_id)
+        if data.code and data.code.strip() != comp.code:
+            existing = self.repo.get_by_code(data.code)
+            if existing and existing.id != component_id:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Component with code '{data.code}' already exists."
+                )
+        update_data = data.model_dump(exclude_unset=True)
+        return self.repo.update(comp, update_data)
+
+
+class WorkerService:
+    def __init__(self, db: Session):
+        self.db = db
+        self.repo = WorkerRepository(db)
+
+    def create_worker(self, data: WorkerCreate) -> Worker:
+        existing = self.repo.get_by_code(data.worker_code)
+        if existing:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Worker with code '{data.worker_code}' already exists."
+            )
+        worker = Worker(
+            worker_code=data.worker_code.strip(),
+            name=data.name.strip(),
+            phone=data.phone.strip() if data.phone else None,
+            status=data.status,
+            joining_date=data.joining_date,
+            notes=data.notes
+        )
+        return self.repo.create(worker)
+
+    def get_worker(self, worker_id: uuid.UUID) -> Worker:
+        worker = self.repo.get(worker_id)
+        if not worker:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Worker not found."
+            )
+        return worker
+
+    def list_workers(self, skip: int = 0, limit: int = 100, status: Optional[WorkerStatus] = None) -> List[Worker]:
+        return self.repo.get_all(skip=skip, limit=limit, status=status)
+
+    def update_worker(self, worker_id: uuid.UUID, data: WorkerUpdate) -> Worker:
+        worker = self.get_worker(worker_id)
+        if data.worker_code and data.worker_code.strip() != worker.worker_code:
+            existing = self.repo.get_by_code(data.worker_code)
+            if existing and existing.id != worker_id:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Worker with code '{data.worker_code}' already exists."
+                )
+        update_data = data.model_dump(exclude_unset=True)
+        return self.repo.update(worker, update_data)
+
+
+class WorkTypeService:
+    def __init__(self, db: Session):
+        self.db = db
+        self.repo = WorkTypeRepository(db)
+
+    def create_work_type(self, data: WorkTypeCreate) -> WorkType:
+        existing = self.repo.get_by_code(data.code)
+        if existing:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Work type with code '{data.code}' already exists."
+            )
+        work_type = WorkType(
+            code=data.code.strip(),
+            name=data.name.strip(),
+            description=data.description,
+            is_active=data.is_active
+        )
+        return self.repo.create(work_type)
+
+    def get_work_type(self, work_type_id: uuid.UUID) -> WorkType:
+        wt = self.repo.get(work_type_id)
+        if not wt:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Work type not found."
+            )
+        return wt
+
+    def list_work_types(self, skip: int = 0, limit: int = 100, active_only: bool = False) -> List[WorkType]:
+        return self.repo.get_all(skip=skip, limit=limit, active_only=active_only)
+
+    def update_work_type(self, work_type_id: uuid.UUID, data: WorkTypeUpdate) -> WorkType:
+        wt = self.get_work_type(work_type_id)
+        if data.code and data.code.strip() != wt.code:
+            existing = self.repo.get_by_code(data.code)
+            if existing and existing.id != work_type_id:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Work type with code '{data.code}' already exists."
+                )
+        update_data = data.model_dump(exclude_unset=True)
+        return self.repo.update(wt, update_data)
