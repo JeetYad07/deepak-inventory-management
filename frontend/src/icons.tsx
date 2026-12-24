@@ -32,4 +32,10 @@ function Icon({ children }: { children: ReactNode }) {
   );
 }
 
+export const Tick = () => (
+  <Icon>
+    <path d="M4 12.5l5.5 5.5L20 6.5" />
+  </Icon>
+);
+
 export const TabIcon = ({ tab }: { tab: Tab }) => <Icon>{DRAWINGS[tab]}</Icon>;

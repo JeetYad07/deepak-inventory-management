@@ -4,7 +4,7 @@ import { filledRows, formatDate, formatNumber, localDate, piecesToCheck, round3 
 import { useLoad, useMasters, useSave } from "../hooks";
 import { useText } from "../language";
 import type { PackingRecord, ProductionBatch, Requirement } from "../types";
-import { Choice, DateField, Line, Loaded, QuantityLine, SaveForm, SizePicker } from "../ui";
+import { Choice, DateField, Line, Loaded, Notice, QuantityLine, SaveForm, SizePicker } from "../ui";
 
 export function Production() {
   const [part, setPart] = useState<"batches" | "new" | "check">("batches");
@@ -209,7 +209,7 @@ function MaterialCheck() {
   const t = useText();
   const [sizeId, setSizeId] = useState("");
   const [pieces, setPieces] = useState("");
-  const [result, setResult] = useState<Requirement | null>(null);
+  const [result, setResult] = useState<{ found: Requirement; pieces: string } | null>(null);
   const saving = useSave();
   return (
     <>
@@ -224,10 +224,8 @@ function MaterialCheck() {
             "GET",
             `/products/${product_id}/sizes/${sizeId}/material-requirement?quantity=${quantity}`,
           );
-          setResult(found);
-          return found.can_produce
-            ? t.production.enoughFor(formatNumber(quantity))
-            : t.production.notEnoughFor(formatNumber(quantity));
+          setResult({ found, pieces: quantity });
+          return null;
         }}
       >
         <SizePicker value={sizeId} onChange={setSizeId} />
@@ -235,23 +233,38 @@ function MaterialCheck() {
           <QuantityLine label={t.production.piecesToMake} unit={t.pieces} value={pieces} onChange={setPieces} />
         </div>
       </SaveForm>
-      {result && (
-        <div className="ruled result">
-          {result.items.map((i) => (
-            <Line
-              key={i.component_id}
-              label={i.component_name}
-              note={t.production.needs(formatNumber(i.required), formatNumber(i.in_warehouse), formatNumber(i.with_workers))}
-            >
-              {Number(i.shortage) > 0 ? (
-                <span className="figure short">{t.production.short(formatNumber(i.shortage))}</span>
-              ) : (
-                <span className="figure enough">{t.production.isEnough}</span>
-              )}
-            </Line>
-          ))}
-        </div>
-      )}
+      {result && <MaterialResult result={result.found} pieces={result.pieces} />}
+    </>
+  );
+}
+
+export function MaterialResult({ result, pieces }: { result: Requirement; pieces: string }) {
+  const t = useText();
+  const count = formatNumber(pieces);
+  return (
+    <>
+      <Notice
+        notice={
+          result.can_produce
+            ? { kind: "ok", text: t.production.enoughFor(count) }
+            : { kind: "error", text: t.production.notEnoughFor(count) }
+        }
+      />
+      <div className="ruled result">
+        {result.items.map((i) => (
+          <Line
+            key={i.component_id}
+            label={i.component_name}
+            note={t.production.needs(formatNumber(i.required), formatNumber(i.in_warehouse), formatNumber(i.with_workers))}
+          >
+            {Number(i.shortage) > 0 ? (
+              <span className="figure short">{t.production.short(formatNumber(i.shortage))}</span>
+            ) : (
+              <span className="figure enough">{t.production.isEnough}</span>
+            )}
+          </Line>
+        ))}
+      </div>
     </>
   );
 }

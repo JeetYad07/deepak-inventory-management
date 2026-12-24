@@ -20,7 +20,7 @@ export function Login({ onSignedIn }: { onSignedIn: () => void }) {
           const { access_token } = await api<{ access_token: string }>("POST", "/auth/login", { email, password });
           saveToken(access_token);
           onSignedIn();
-          return t.signedIn;
+          return null;
         }}
       >
         <Field label={t.email}>

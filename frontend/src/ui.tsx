@@ -1,5 +1,6 @@
-import type { FormEvent, ReactNode } from "react";
+import { useEffect, type FormEvent, type ReactNode } from "react";
 import { useMasters, type useSave } from "./hooks";
+import { Tick } from "./icons";
 import { setLanguage, useLanguage, useText } from "./language";
 
 export function LanguageSwitch() {
@@ -138,7 +139,27 @@ export function Notice({ notice }: { notice: Save["notice"] }) {
   );
 }
 
-export function SaveForm(props: { saving: Save; button: string; onSave: () => Promise<string>; children: ReactNode }) {
+/** Large enough to notice in a busy factory. Closes on a tap, or by itself. */
+export function SavedPanel({ message, onClose }: { message: string | null; onClose: () => void }) {
+  const t = useText();
+  useEffect(() => {
+    if (!message) return;
+    const timer = setTimeout(onClose, 8000);
+    return () => clearTimeout(timer);
+  }, [message, onClose]);
+  return (
+    <div role="status" className="saved">
+      {message && (
+        <button type="button" title={t.close} onClick={onClose}>
+          <Tick />
+          <span>{message}</span>
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function SaveForm(props: { saving: Save; button: string; onSave: () => Promise<string | null>; children: ReactNode }) {
   const t = useText();
   const submit = (event: FormEvent) => {
     event.preventDefault();

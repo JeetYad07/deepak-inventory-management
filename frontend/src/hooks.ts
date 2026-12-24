@@ -57,17 +57,22 @@ export function useLoad<T>(path: string | null) {
   return { data: fresh.data, error: fresh.error, reload };
 }
 
-/** Runs one save at a time and keeps its outcome for a <Notice>. */
+/** Shows a success above every screen, so it outlives the form that saved. */
+export const SavedContext = createContext<(message: string | null) => void>(() => {});
+
+/** Runs one save at a time. Errors stay beside the form; a null result has nothing to announce. */
 export function useSave() {
+  const showSaved = useContext(SavedContext);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
 
-  const save = async (action: () => Promise<string>) => {
+  const save = async (action: () => Promise<string | null>) => {
     if (busy) return;
     setBusy(true);
     setNotice(null);
+    showSaved(null);
     try {
-      setNotice({ kind: "ok", text: await action() });
+      showSaved(await action());
     } catch (error) {
       setNotice({ kind: "error", text: (error as Error).message });
     } finally {

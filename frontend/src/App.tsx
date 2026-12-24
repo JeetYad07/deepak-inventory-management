@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { api, clearToken, hasToken, setSignedOutHandler } from "./api";
-import { MastersContext, type Masters } from "./hooks";
+import { MastersContext, SavedContext, type Masters } from "./hooks";
 import { TabIcon, type Tab } from "./icons";
 import { useText } from "./language";
 import { Login } from "./screens/Login";
@@ -9,7 +9,7 @@ import { Production } from "./screens/Production";
 import { Stock } from "./screens/Stock";
 import { Wages } from "./screens/Wages";
 import { Work } from "./screens/Work";
-import { LanguageSwitch } from "./ui";
+import { LanguageSwitch, SavedPanel } from "./ui";
 
 const TABS = { work: Work, material: Material, production: Production, stock: Stock, wages: Wages };
 
@@ -61,11 +61,14 @@ export function App() {
   const [masters, setMasters] = useState<Masters | null>(null);
   const [error, setError] = useState("");
   const [tab, setTab] = useState(tabFromAddress);
+  const [saved, setSaved] = useState<string | null>(null);
+  const closeSaved = useCallback(() => setSaved(null), []);
 
   const signOut = useCallback(() => {
     clearToken();
     setSignedIn(false);
     setMasters(null);
+    setSaved(null);
   }, []);
 
   const load = useCallback(() => {
@@ -109,9 +112,12 @@ export function App() {
   const Screen = TABS[tab];
   return (
     <MastersContext.Provider value={masters}>
-      <Shell tab={tab} userName={masters.user.full_name} onSignOut={signOut}>
-        <Screen />
-      </Shell>
+      <SavedContext.Provider value={setSaved}>
+        <Shell tab={tab} userName={masters.user.full_name} onSignOut={signOut}>
+          <Screen />
+        </Shell>
+        <SavedPanel message={saved} onClose={closeSaved} />
+      </SavedContext.Provider>
     </MastersContext.Provider>
   );
 }

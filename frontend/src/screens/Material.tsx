@@ -4,7 +4,7 @@ import { filledRows, formatDate, formatNumber, groupBy, localDate, round3 } from
 import { useLoad, useMasters, useSave } from "../hooks";
 import { useText } from "../language";
 import type { HeldItem, RecipeItem, SegregationBatch, Stock } from "../types";
-import { Choice, DateField, Field, Line, Loaded, Notice, Picker, QuantityLine, SaveForm, SizePicker } from "../ui";
+import { Choice, DateField, Field, Line, Loaded, Picker, QuantityLine, SaveForm, SizePicker } from "../ui";
 
 export function Material() {
   const [part, setPart] = useState<"give" | "back" | "in">("give");
@@ -107,7 +107,6 @@ function TakeBack() {
   const { workers } = useMasters();
   const t = useText();
   const [workerId, setWorkerId] = useState("");
-  const [saved, setSaved] = useState("");
   const held = useLoad<{ items: HeldItem[] }>(workerId ? `/workers/${workerId}/material-balance` : null);
   const groups = held.data && groupBy(held.data.items, (i) => i.material_issue_id);
 
@@ -117,12 +116,8 @@ function TakeBack() {
         label={t.worker}
         value={workerId}
         options={workers}
-        onChange={(id) => {
-          setWorkerId(id);
-          setSaved("");
-        }}
+        onChange={setWorkerId}
       />
-      <Notice notice={saved ? { kind: "ok", text: saved } : null} />
       {workerId && (
         <Loaded from={{ ...held, data: groups }} empty={t.material.notHolding}>
           {(issues) =>
@@ -131,10 +126,7 @@ function TakeBack() {
                 key={issueId}
                 issueId={issueId}
                 items={items}
-                onSaved={(text) => {
-                  setSaved(text);
-                  held.reload();
-                }}
+                onSaved={held.reload}
               />
             ))
           }
@@ -146,7 +138,7 @@ function TakeBack() {
 
 const MOVEMENTS = [["CONSUMPTION", "used"], ["RETURN", "returned"], ["SCRAP", "scrap"]] as const;
 
-function HeldIssue(props: { issueId: string; items: HeldItem[]; onSaved: (text: string) => void }) {
+function HeldIssue(props: { issueId: string; items: HeldItem[]; onSaved: () => void }) {
   const [quantities, setQuantities] = useState<Record<string, string>>({});
   const saving = useSave();
   const t = useText();
@@ -168,7 +160,7 @@ function HeldIssue(props: { issueId: string; items: HeldItem[]; onSaved: (text: 
             }),
           });
           setQuantities({});
-          props.onSaved(t.material.backSaved);
+          props.onSaved();
           return t.material.backSaved;
         }}
       >
@@ -207,7 +199,6 @@ function AddToStock() {
   const [quantities, setQuantities] = useState<Record<string, string>>({});
   const saving = useSave();
   const batches = useLoad<SegregationBatch[]>("/segregation-batches?limit=1000");
-  const [added, setAdded] = useState("");
   const drafts = batches.data?.filter((b) => b.status === "DRAFT");
 
   return (
@@ -241,16 +232,12 @@ function AddToStock() {
         </div>
       </SaveForm>
       <h2>{t.material.waiting}</h2>
-      <Notice notice={added ? { kind: "ok", text: added } : null} />
       <Loaded from={{ ...batches, data: drafts }} empty={t.material.noneWaiting}>
         {(rows) => rows.map((b) => (
           <Draft
             key={b.id}
             batch={b}
-            onConfirmed={() => {
-              setAdded(t.material.added(b.batch_number));
-              batches.reload();
-            }}
+            onConfirmed={batches.reload}
           />
         ))}
       </Loaded>
