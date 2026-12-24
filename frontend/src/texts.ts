@@ -24,6 +24,7 @@ export const en = {
   notANumber: (typed: string) => `"${typed}" is not a quantity. Use numbers only.`,
   enterQuantity: "Enter at least one quantity.",
   chooseSize: "Choose a product size.",
+  noLongerUsed: (name: string) => `${name} (no longer in use)`,
   unknownSize: "Unknown size",
   unknownComponent: "Unknown component",
   noConnection: "No connection to the server. Check the internet or Wi-Fi, then try again.",
@@ -228,6 +229,8 @@ export const en = {
     rateRemoved: "Removed.",
     useNormal: "Use the normal rate again",
     normalAgain: "The normal rate is used again.",
+    useProduct: (product: string, rate: string) => `Use the rate of ${product} again (${rate})`,
+    productAgain: (product: string, rate: string) => `The rate of ${product}, ${rate}, is used again.`,
     ownRates: "Products with their own rate",
   },
 
@@ -279,6 +282,7 @@ export const hinglish: Texts = {
   notANumber: (typed) => `"${typed}" sahi number nahi hai. Sirf number likho.`,
   enterQuantity: "Kam se kam ek number bharo.",
   chooseSize: "Product aur size chuno.",
+  noLongerUsed: (name) => `${name} (ab list mein nahi)`,
   unknownSize: "Size pata nahi",
   unknownComponent: "Maal pata nahi",
   noConnection: "Internet nahi chal raha. Internet ya Wi-Fi dekho, phir se karo.",
@@ -483,6 +487,8 @@ export const hinglish: Texts = {
     rateRemoved: "Hata diya.",
     useNormal: "Wapas normal rate lagao",
     normalAgain: "Ab normal rate lagega.",
+    useProduct: (product, rate) => `Wapas ${product} ka rate lagao (${rate})`,
+    productAgain: (product, rate) => `Ab ${product} ka rate ${rate} lagega.`,
     ownRates: "Jinka alag rate hai",
   },
 

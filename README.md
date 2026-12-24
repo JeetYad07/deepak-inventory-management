@@ -201,8 +201,8 @@ Base URL: `/api/v1`
 | | POST | `/work-rates` | OWNER | Configure rate for operation |
 | | PUT | `/work-rates/{id}` | OWNER | Update work rate |
 | | POST | `/work-rates/end-own` | OWNER | Return a product or size to the normal rate |
-| **Factory Setup** | GET | `/setup/summary` | OWNER | Counts, and what is still missing |
 | | POST | `/worker-payments` | SUPERVISOR/OWNER | Record payment to worker |
+| **Factory Setup** | GET | `/setup/summary` | OWNER | Counts, and what is still missing |
 | **Processing** | POST | `/processing-batches` | SUPERVISOR/OWNER | Record machine raw input & output |
 | | GET | `/processing-batches` | Authenticated | List machine processing batches |
 | | GET | `/processing-batches/{id}` | Authenticated | Get batch with component outputs |

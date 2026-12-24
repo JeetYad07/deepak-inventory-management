@@ -188,3 +188,8 @@ def test_summary_counts_and_points_out_what_is_missing(client, owner, supervisor
     after = owner("GET", path, status=200).json()
     assert after["sizes_without_materials"] == after["work_types_without_rate"] == []
     assert client.get(A + path, headers=supervisor_headers).status_code == 403
+
+
+def test_a_size_name_that_is_too_long_saves_nothing(owner):
+    owner("POST", "/products", {"name": "Cap", "initial_sizes": ["S M L " * 10]}, 422)
+    assert owner("GET", "/products", status=200).json() == []

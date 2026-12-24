@@ -2,11 +2,11 @@ import { renderToStaticMarkup as html } from "react-dom/server";
 import { beforeEach, describe, expect, it } from "vitest";
 import { MastersContext, type Masters } from "./hooks";
 import { setLanguage } from "./language";
-import { labelSameNames, withLeavers } from "./lists";
+import { inUseOrTyped, labelSameNames, withLeavers } from "./lists";
 import { allowedPage, parsePage } from "./pages";
 import { Account } from "./screens/Account";
 import { MaterialForm } from "./screens/setup/Materials";
-import { recipeItems, recipeRows } from "./screens/setup/Products";
+import { recipeItems } from "./screens/setup/Products";
 import { currentRate } from "./screens/setup/Rates";
 import { SetupHome } from "./screens/setup/Setup";
 import { SetupList } from "./screens/setup/SetupList";
@@ -121,9 +121,9 @@ describe("materials for one piece", () => {
   const old = { id: "o", name: "Old", default_unit: "PCS", is_active: false };
   const unused = { ...old, id: "u" };
   it("offers materials in use, plus switched-off ones already in the recipe", () => {
-    expect(recipeRows([cloth, old, unused], { o: "1" }).map((c) => c.id)).toEqual(["c", "o"]);
+    expect(inUseOrTyped([cloth, old, unused], { o: "1" }).map((c) => c.id)).toEqual(["c", "o"]);
     // Emptied while editing: the line must not vanish under the finger
-    expect(recipeRows([cloth, old, unused], { o: "" }).map((c) => c.id)).toEqual(["c", "o"]);
+    expect(inUseOrTyped([cloth, old, unused], { o: "" }).map((c) => c.id)).toEqual(["c", "o"]);
   });
   it("skips empty and zero lines, and may be empty", () => {
     expect(recipeItems({ c: " 0.25 ", o: "", u: "0" })).toEqual([{ component_id: "c", quantity_per_piece: "0.25" }]);

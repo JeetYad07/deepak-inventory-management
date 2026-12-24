@@ -73,9 +73,8 @@ class ProductService:
         )
         created = self.repo.create(product)
         if data.initial_sizes:
-            for size_name in dict.fromkeys(name.strip() for name in data.initial_sizes):
-                if size_name:
-                    self.repo.add_size(created.id, size_name)
+            for size_name in dict.fromkeys(data.initial_sizes):
+                self.repo.add_size(created.id, size_name)
         return self.repo.get_with_sizes(created.id)
 
     def get_product(self, product_id: uuid.UUID) -> Product:

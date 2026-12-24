@@ -2,7 +2,7 @@ import uuid
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, List, Optional
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints
 
 from app.models.master_data import WorkerStatus
 
@@ -49,7 +49,10 @@ class ProductBase(BaseModel):
 
 
 class ProductCreate(ProductBase):
-    initial_sizes: Optional[List[str]] = None
+    initial_sizes: Annotated[
+        Optional[List[SizeName]],
+        BeforeValidator(lambda sizes: [s for s in sizes if str(s).strip()] if isinstance(sizes, list) else sizes),
+    ] = None
 
 
 class ProductUpdate(BaseModel):

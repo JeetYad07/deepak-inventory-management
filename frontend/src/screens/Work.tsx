@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { api } from "../api";
 import { filledRows, formatNumber, formatRupees, localDate } from "../helpers";
 import { useLoad, useMasters, useSave } from "../hooks";
 import { useText } from "../language";
-import { addRecent, LONG_LIST, matching, readRecent, recentFirst } from "../lists";
+import { addRecent, keepTyped, LONG_LIST, matching, readRecent, recentFirst } from "../lists";
 import type { WorkEntry } from "../types";
 import { Choice, DateField, Line, Loaded, Notice, Picker, QuantityLine, SaveForm, SearchField, SizePicker } from "../ui";
 
@@ -23,7 +23,9 @@ export function Work() {
   const byWorker = mode === "worker";
   const workerRows = recentFirst(workers, recent.workers);
   const operationRows = recentFirst(workTypes, recent.operations);
-  const rows: { id: string; name: string }[] = byWorker ? operationRows : workerRows;
+  const names = useRef(new Map<string, string>());
+  for (const row of [...workers, ...workTypes]) names.current.set(row.id, row.name);
+  const rows = keepTyped(byWorker ? operationRows : workerRows, names.current, quantities, t.noLongerUsed);
   const shown = matching(rows, search, quantities);
   const changeMode = (next: typeof mode) => {
     setMode(next);

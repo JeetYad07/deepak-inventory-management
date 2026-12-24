@@ -46,22 +46,30 @@ export function useMasters() {
   };
 }
 
-/** Loads a path whenever it changes. A null path loads nothing. */
-export function useLoad<T>(path: string | null) {
-  const [state, setState] = useState<{ path: string | null; data?: T; error?: string }>({ path: null });
+type LoadState<T> = { path: string | null; data?: T; error?: string };
+
+/** A failed refresh keeps what the same path loaded before, so an open form is not thrown away. */
+export function afterLoad<T>(before: LoadState<T>, path: string, result: { data: T } | { error: string }): LoadState<T> {
+  if ("data" in result || before.path !== path || before.data === undefined) return { path, ...result };
+  return { path, data: before.data, error: result.error };
+}
+
+/** Loads a path whenever it, or the optional trigger, changes. A null path loads nothing. */
+export function useLoad<T>(path: string | null, trigger?: unknown) {
+  const [state, setState] = useState<LoadState<T>>({ path: null });
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
     if (!path) return;
     let current = true;
     api<T>("GET", path).then(
-      (data) => current && setState({ path, data }),
-      (error: Error) => current && setState({ path, error: error.message }),
+      (data) => current && setState((before) => afterLoad(before, path, { data })),
+      (error: Error) => current && setState((before) => afterLoad(before, path, { error: error.message })),
     );
     return () => {
       current = false;
     };
-  }, [path, version]);
+  }, [path, version, trigger]);
 
   const reload = useCallback(() => setVersion((v) => v + 1), []);
   // Never show the previous path's data under the new one

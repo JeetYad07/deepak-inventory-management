@@ -3,15 +3,12 @@ import { api } from "../../api";
 import { filledRows, localDate, typedRows } from "../../helpers";
 import { useLoad, useMasters, useSave } from "../../hooks";
 import { useText } from "../../language";
-import type { Component, Product, RecipeItem, SetupSummary, Size } from "../../types";
+import { inUseOrTyped } from "../../lists";
+import type { Product, RecipeItem, SetupSummary, Size } from "../../types";
 import { Field, Loaded, QuantityLine, SaveForm, TextField } from "../../ui";
 import { OnOffButton, SetupList, useRefresh } from "./SetupList";
 
 type Quantities = Record<string, string>;
-
-/** Materials in use, plus any switched-off one the recipe already has, so saving cannot drop it. */
-export const recipeRows = (components: Component[], quantities: Quantities) =>
-  components.filter((c) => c.is_active || c.id in quantities);
 
 export const recipeItems = (quantities: Quantities) =>
   typedRows(quantities).map(([component_id, quantity_per_piece]) => ({ component_id, quantity_per_piece }));
@@ -164,7 +161,7 @@ function RecipeForm(props: { size: Size; products: Product[]; path: string; save
   const [quantities, setQuantities] = useState(() => toQuantities(props.saved));
   const saving = useSave();
   const copying = useSave();
-  const rows = recipeRows(allComponents, quantities);
+  const rows = inUseOrTyped(allComponents, quantities);
   const copy = (address: string) =>
     copying.save(async () => {
       setQuantities(toQuantities(await api<RecipeItem[]>("GET", address)));

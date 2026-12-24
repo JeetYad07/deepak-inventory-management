@@ -3,7 +3,7 @@ import { api } from "../api";
 import { allUsed, checkHeld, filledRows, formatDate, formatNumber, groupBy, localDate, round3 } from "../helpers";
 import { useLoad, useMasters, useSave } from "../hooks";
 import { useText } from "../language";
-import { withLeavers } from "../lists";
+import { inUseOrTyped, withLeavers } from "../lists";
 import type { HeldItem, RecipeItem, SegregationBatch, Stock } from "../types";
 import { Choice, DateField, Field, Line, Loaded, Picker, QuantityLine, SaveForm, SizePicker } from "../ui";
 
@@ -26,7 +26,7 @@ export function Material() {
 }
 
 function Give() {
-  const { workers, components, sizeKeys, products } = useMasters();
+  const { workers, allComponents, sizeKeys, products } = useMasters();
   const t = useText();
   const [date, setDate] = useState(localDate);
   const [workerId, setWorkerId] = useState("");
@@ -81,14 +81,14 @@ function Give() {
         <Loaded from={stock} empty={t.material.noStockForSize}>
           {(rows) => (
             <div className="ruled">
-              {components
-                .filter((c) => rows.some((r) => r.component_id === c.id) || quantities[c.id])
+              {allComponents
+                .filter((c) => rows.some((r) => r.component_id === c.id) || c.id in quantities)
                 .map((c) => {
                   const row = rows.find((r) => r.component_id === c.id);
                   return (
                     <QuantityLine
                       key={c.id}
-                      label={c.name}
+                      label={c.is_active ? c.name : t.noLongerUsed(c.name)}
                       note={t.material.inStock(formatNumber(row?.quantity ?? 0))}
                       unit={row?.unit ?? c.default_unit}
                       value={quantities[c.id] ?? ""}
@@ -109,7 +109,7 @@ function TakeBack() {
   const t = useText();
   const [workerId, setWorkerId] = useState("");
   const held = useLoad<{ items: HeldItem[] }>(workerId ? `/workers/${workerId}/material-balance` : null);
-  const allHeld = useLoad<Parameters<typeof withLeavers>[1]>("/reports/worker-held-stock");
+  const allHeld = useLoad<Parameters<typeof withLeavers>[1]>("/reports/worker-held-stock", workers);
   const groups = held.data && groupBy(held.data.items, (i) => i.material_issue_id);
 
   return (
@@ -201,7 +201,7 @@ function HeldIssue(props: { issueId: string; items: HeldItem[]; onSaved: () => v
 }
 
 function AddToStock() {
-  const { components, sizeKeys } = useMasters();
+  const { allComponents, sizeKeys } = useMasters();
   const t = useText();
   const [date, setDate] = useState(localDate);
   const [sizeId, setSizeId] = useState("");
@@ -229,10 +229,10 @@ function AddToStock() {
         <DateField label={t.material.sortedOn} value={date} onChange={setDate} />
         <SizePicker value={sizeId} onChange={setSizeId} />
         <div className="ruled">
-          {components.map((c) => (
+          {inUseOrTyped(allComponents, quantities).map((c) => (
             <QuantityLine
               key={c.id}
-              label={c.name}
+              label={c.is_active ? c.name : t.noLongerUsed(c.name)}
               unit={c.default_unit}
               value={quantities[c.id] ?? ""}
               onChange={(v) => setQuantities({ ...quantities, [c.id]: v })}

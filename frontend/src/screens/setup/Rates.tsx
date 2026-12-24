@@ -3,7 +3,7 @@ import { api } from "../../api";
 import { filledRows, formatDate, formatRupees, localDate } from "../../helpers";
 import { useLoad, useMasters, useSave } from "../../hooks";
 import { useText } from "../../language";
-import type { SetupWorkType, WorkRate } from "../../types";
+import type { Product, SetupWorkType, WorkRate } from "../../types";
 import { DateField, Field, Line, Loaded, SaveForm, TextField } from "../../ui";
 import { ActionButton, OnOffButton, SetupList, useRefresh } from "./SetupList";
 
@@ -18,6 +18,17 @@ export function currentRate(rates: WorkRate[], scope: Scope, today: string): Wor
   return rates
     .filter((r) => r.is_active && r.effective_from <= today && sameScope(r, scope))
     .reduce<WorkRate | undefined>((best, r) => (best && order(best) >= order(r) ? best : r), undefined);
+}
+
+/** What a size falls back to when its own rate ends: its product's rate, or undefined for the normal one. */
+export const rateBehind = (rates: WorkRate[], scope: Scope, today: string) =>
+  scope.product_size_id ? currentRate(rates, { ...scope, product_size_id: null }, today) : undefined;
+
+export function scopeInUse(products: Product[], scope: Scope): boolean {
+  if (!scope.product_id) return true;
+  const product = products.find((p) => p.id === scope.product_id && p.is_active);
+  if (!product || !scope.product_size_id) return !!product;
+  return product.sizes.some((s) => s.id === scope.product_size_id && s.is_active);
 }
 
 export function Rates() {
@@ -124,7 +135,7 @@ function EditWork({ work, rates, onSaved }: { work: SetupWorkType; rates: WorkRa
   );
 }
 
-function RateForm({ work, rates, onSaved }: { work: SetupWorkType; rates: WorkRate[]; onSaved: () => void }) {
+export function RateForm({ work, rates, onSaved }: { work: SetupWorkType; rates: WorkRate[]; onSaved: () => void }) {
   const t = useText();
   const { products, sizeLabel } = useMasters();
   const [chosen, setChosen] = useState("|");
@@ -135,7 +146,8 @@ function RateForm({ work, rates, onSaved }: { work: SetupWorkType; rates: WorkRa
   const today = localDate();
   const [productId, sizeId] = chosen.split("|");
   const scope: Scope = { product_id: productId || null, product_size_id: sizeId || null };
-  const isOwn = scope.product_id !== null;
+  const inUse = scopeInUse(products, scope);
+  const isOwn = inUse && scope.product_id !== null;
   const active = rates.filter((r) => r.is_active);
   const here = active.filter((r) => sameScope(r, scope));
   const now = currentRate(here, scope, today);
@@ -143,7 +155,10 @@ function RateForm({ work, rates, onSaved }: { work: SetupWorkType; rates: WorkRa
     if (s.product_size_id) return sizeLabel(s.product_size_id);
     return products.find((p) => p.id === s.product_id)?.name ?? t.setup.normalRate;
   };
-  const own = [...new Map(active.filter((r) => r.product_id).map((r) => [`${r.product_id}|${r.product_size_id ?? ""}`, r]))];
+  const own = [...new Map(active.filter((r) => r.product_id && scopeInUse(products, r)).map((r) => [`${r.product_id}|${r.product_size_id ?? ""}`, r]))];
+
+  const behind = rateBehind(active, scope, today);
+  const behindTexts = behind && ([scopeName(behind), formatRupees(behind.rate)] as const);
 
   return (
     <>
@@ -163,7 +178,10 @@ function RateForm({ work, rates, onSaved }: { work: SetupWorkType; rates: WorkRa
         }}
       >
         <Field label={t.setup.rateFor}>
-          <select value={chosen} onChange={(e) => setChosen(e.target.value)}>
+          <select required value={inUse ? chosen : ""} onChange={(e) => setChosen(e.target.value)}>
+            <option value="" disabled>
+              {t.choose}
+            </option>
             <option value="|">{t.setup.normalRate}</option>
             {products
               .filter((p) => p.is_active)
@@ -210,11 +228,11 @@ function RateForm({ work, rates, onSaved }: { work: SetupWorkType; rates: WorkRa
       {isOwn && here.length > 0 && (
         <ActionButton
           key={chosen}
-          label={t.setup.useNormal}
+          label={behindTexts ? t.setup.useProduct(...behindTexts) : t.setup.useNormal}
           method="POST"
           path="/work-rates/end-own"
           body={{ work_type_id: work.id, ...scope }}
-          done={t.setup.normalAgain}
+          done={behindTexts ? t.setup.productAgain(...behindTexts) : t.setup.normalAgain}
           onSaved={onSaved}
         />
       )}
