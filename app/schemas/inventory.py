@@ -84,7 +84,7 @@ class SegregationBatchCreate(BaseModel):
     processing_batch_id: Optional[uuid.UUID] = None
     segregation_date: date
     remarks: Optional[str] = None
-    items: List[SegregationItemCreate]
+    items: List[SegregationItemCreate] = Field(..., min_length=1)
 
 
 class SegregationBatchResponse(BaseModel):
@@ -163,7 +163,7 @@ class MaterialIssueCreate(BaseModel):
     product_size_id: uuid.UUID
     issue_date: date
     remarks: Optional[str] = None
-    items: List[MaterialIssueItemCreate]
+    items: List[MaterialIssueItemCreate] = Field(..., min_length=1)
 
 
 class MaterialIssueResponse(BaseModel):
@@ -205,7 +205,7 @@ class MaterialReturnCreate(BaseModel):
     return_number: DocumentNumber = None
     return_date: date
     remarks: Optional[str] = None
-    items: List[MaterialReturnItemCreate]
+    items: List[MaterialReturnItemCreate] = Field(..., min_length=1)
 
 
 class MaterialReturnResponse(BaseModel):

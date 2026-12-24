@@ -22,6 +22,7 @@ from app.schemas.master_data import (
     ComponentUpdate,
     ProductCreate,
     ProductSizeCreate,
+    ProductSizeUpdate,
     ProductUpdate,
     WorkTypeCreate,
     WorkTypeUpdate,
@@ -90,7 +91,28 @@ class ProductService:
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"Size '{size_name_clean}' already exists for this product."
             )
-        return self.repo.add_size(product_id, size_name_clean, data.is_active)
+        return self.repo.add_size(product_id, size_name_clean, data.is_active, data.piece_weight_grams)
+
+    def update_size(self, product_id: uuid.UUID, size_id: uuid.UUID, data: ProductSizeUpdate) -> ProductSize:
+        size = self.repo.get_size_by_id(size_id)
+        if not size or size.product_id != product_id:
+            raise HTTPException(status_code=404, detail="Product size not found.")
+        if data.size_name is not None:
+            size_name = data.size_name.strip()
+            existing = self.repo.get_size_by_name(product_id, size_name)
+            if existing and existing.id != size_id:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Size '{size_name}' already exists for this product."
+                )
+            size.size_name = size_name
+        if data.is_active is not None:
+            size.is_active = data.is_active
+        if "piece_weight_grams" in data.model_fields_set:  # an explicit null clears it
+            size.piece_weight_grams = data.piece_weight_grams
+        self.db.commit()
+        self.db.refresh(size)
+        return size
 
     def get_sizes(self, product_id: uuid.UUID) -> List[ProductSize]:
         self.get_product(product_id)

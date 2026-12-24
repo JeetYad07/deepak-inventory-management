@@ -86,6 +86,14 @@ class DailyWorkService:
                 detail=f"The same {label} appears more than once in this request."
             )
 
+    @staticmethod
+    def _require_active(work_type: WorkType) -> None:
+        if not work_type.is_active:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Cannot record work for inactive operation '{work_type.name}'."
+            )
+
     def _load_by_id(self, model, ids: List[uuid.UUID]) -> dict:
         return {row.id: row for row in self.db.scalars(select(model).where(model.id.in_(ids)))}
 
@@ -129,6 +137,7 @@ class DailyWorkService:
             wt = work_types.get(op.work_type_id)
             if not wt:
                 raise HTTPException(status_code=404, detail=f"Work type {op.work_type_id} not found.")
+            self._require_active(wt)
 
             # Duplicate protection
             if wt.id in already_recorded:
@@ -169,6 +178,7 @@ class DailyWorkService:
         wt = self.db.get(WorkType, data.work_type_id)
         if not wt:
             raise HTTPException(status_code=404, detail="Work type not found.")
+        self._require_active(wt)
 
         product = self.db.get(Product, data.product_id)
         if not product:

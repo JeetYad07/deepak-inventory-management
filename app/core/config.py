@@ -1,3 +1,4 @@
+from decimal import Decimal
 from typing import List, Optional
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -37,6 +38,9 @@ class Settings(BaseSettings):
     FIRST_SUPERUSER_PASSWORD: str = "AdminOwnerPassword123!"
     FIRST_SUPERVISOR_EMAIL: str = "supervisor@manufacturing.com"
     FIRST_SUPERVISOR_PASSWORD: str = "SupervisorPassword123!"
+
+    # How far packed weight may exceed accepted pieces x piece weight
+    PACKING_WEIGHT_TOLERANCE_PERCENT: Decimal = Decimal("5")
 
     @property
     def sync_database_url(self) -> str:

@@ -79,7 +79,7 @@ class WorkerWiseRequest(BaseModel):
     product_id: uuid.UUID
     product_size_id: uuid.UUID
     work_date: date
-    entries: List[WorkerWiseOperationItem]
+    entries: List[WorkerWiseOperationItem] = Field(..., min_length=1)
 
 
 # Operation-wise Entry: operation -> product -> size -> multiple workers
@@ -95,7 +95,7 @@ class OperationWiseRequest(BaseModel):
     product_id: uuid.UUID
     product_size_id: uuid.UUID
     work_date: date
-    entries: List[OperationWiseWorkerItem]
+    entries: List[OperationWiseWorkerItem] = Field(..., min_length=1)
 
 
 # --- Worker Payments & Earnings ---

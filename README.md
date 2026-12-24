@@ -147,7 +147,12 @@ erDiagram
 3. Only the `OWNER` can approve or reject. Supervisors cannot approve their own or any adjustments.
 4. Upon approval, an `ADJUSTMENT_INCREASE` or `ADJUSTMENT_DECREASE` ledger transaction is atomically recorded.
 
-### G. Document Numbers
+### G. Recipes & Piece Weight
+1. Each product size can have a recipe: how many of each component go into one finished piece.
+2. The material requirement check compares a planned quantity with the warehouse and what workers hold, and lists any shortage. It moves no stock; consumption is still recorded by hand.
+3. When a size has a piece weight, bags packed against a production batch cannot weigh more than its accepted pieces, plus `PACKING_WEIGHT_TOLERANCE_PERCENT` (5 by default). The batch must therefore be quality checked before packing.
+
+### H. Document Numbers
 Leave a document's number out (or blank) and the next one is generated, such as `ISS-2026-0001`. The year comes from the document's date (adjustments use today) and counting restarts each year. A number typed by hand is kept if it is not already in use.
 
 | Prefix | Document | Prefix | Document |
@@ -175,6 +180,10 @@ Base URL: `/api/v1`
 | | PUT | `/products/{id}` | OWNER | Update product details |
 | | GET | `/products/{id}/sizes` | Authenticated | List sizes for a product |
 | | POST | `/products/{id}/sizes` | OWNER | Add new size to a product |
+| | PUT | `/products/{id}/sizes/{size_id}` | OWNER | Update a size or its piece weight |
+| | GET | `/products/{id}/sizes/{size_id}/recipe` | Authenticated | Components in one finished piece |
+| | PUT | `/products/{id}/sizes/{size_id}/recipe` | OWNER | Replace the recipe of a size |
+| | GET | `/products/{id}/sizes/{size_id}/material-requirement?quantity=` | Authenticated | Check material for a production run |
 | **Components** | GET | `/components` | Authenticated | List all components |
 | | POST | `/components` | OWNER | Create new component |
 | | PUT | `/components/{id}` | OWNER | Update component |
@@ -301,6 +310,14 @@ Base URL: `/api/v1`
 - `FIRST_SUPERVISOR_EMAIL` and `FIRST_SUPERVISOR_PASSWORD` (SUPERVISOR)
 
 Set your own passwords before seeding; changing them later in `.env` does not change existing accounts.
+
+### Demo data
+
+To try the app with made-up sample data, run this after `seed_db.py`:
+```bash
+python scripts/seed_demo.py
+```
+Every code it adds starts with `DEMO-`. Use a separate test database: the records mix into stock, reports and document numbers, and there is no undo. It refuses to run in production.
 
 ---
 

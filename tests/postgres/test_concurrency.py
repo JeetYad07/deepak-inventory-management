@@ -25,7 +25,7 @@ from app.schemas.inventory import (
     SegregationBatchCreate,
     StockAdjustmentCreate,
 )
-from app.schemas.production import ProductionBatchCreate, QualityCheckCreate
+from app.schemas.production import PackingRecordCreate, ProductionBatchCreate, QualityCheckCreate
 from app.services.inventory_service import InventoryService
 from app.services.production_service import ProductionService
 
@@ -259,3 +259,23 @@ def test_refused_document_does_not_use_up_a_number(sessions, factory):
             factory.owner_id,
         )
         assert issue.issue_number == "ISS-2040-0001"
+
+
+def test_simultaneous_packing_cannot_exceed_the_accepted_weight(sessions, factory):
+    with sessions() as db:
+        db.get(ProductSize, factory.size["product_size_id"]).piece_weight_grams = 100
+        db.commit()
+    for _ in range(ROUNDS):
+        with sessions() as db:
+            batch_id = make_production_batch(factory, DAY, 100)(db).id
+            ProductionService(db).record_quality_check(
+                batch_id, QualityCheckCreate(accepted_quantity=100), factory.owner_id
+            )
+        # 10 kg accepted, so only one of two 8 kg packings fits
+        pack = lambda db: ProductionService(db).create_packing_record(
+            PackingRecordCreate(
+                **factory.size, production_batch_id=batch_id, number_of_bags=1, weight_per_bag_kg=8
+            ),
+            factory.owner_id,
+        )
+        assert race(sessions, pack, pack) == [400, "ok"]

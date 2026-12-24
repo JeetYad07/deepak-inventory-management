@@ -1,5 +1,6 @@
 import uuid
 from datetime import date, datetime
+from decimal import Decimal
 from typing import List, Optional
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -10,10 +11,17 @@ from app.models.master_data import WorkerStatus
 class ProductSizeBase(BaseModel):
     size_name: str = Field(..., min_length=1, max_length=50)
     is_active: bool = True
+    piece_weight_grams: Optional[Decimal] = Field(None, gt=0, max_digits=10, decimal_places=3)
 
 
 class ProductSizeCreate(ProductSizeBase):
     pass
+
+
+class ProductSizeUpdate(BaseModel):
+    size_name: Optional[str] = Field(None, min_length=1, max_length=50)
+    is_active: Optional[bool] = None
+    piece_weight_grams: Optional[Decimal] = Field(None, gt=0, max_digits=10, decimal_places=3)
 
 
 class ProductSizeResponse(ProductSizeBase):

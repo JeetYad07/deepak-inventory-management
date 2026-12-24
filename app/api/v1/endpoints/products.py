@@ -1,4 +1,5 @@
 import uuid
+from decimal import Decimal
 from typing import Annotated, List
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
@@ -11,9 +12,12 @@ from app.schemas.master_data import (
     ProductResponse,
     ProductSizeCreate,
     ProductSizeResponse,
+    ProductSizeUpdate,
     ProductUpdate,
 )
+from app.schemas.recipe import MaterialRequirementResponse, RecipeItemResponse, RecipeUpdate
 from app.services.master_data_service import ProductService
+from app.services.recipe_service import RecipeService
 
 router = APIRouter()
 
@@ -80,3 +84,50 @@ def add_product_size(
 ) -> ProductSizeResponse:
     service = ProductService(db)
     return service.add_size(id, data)
+
+
+@router.put("/{id}/sizes/{size_id}", response_model=ProductSizeResponse, summary="Update a size or its piece weight (Owner only)")
+def update_product_size(
+    id: uuid.UUID,
+    size_id: uuid.UUID,
+    data: ProductSizeUpdate,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(require_owner)],
+) -> ProductSizeResponse:
+    service = ProductService(db)
+    return service.update_size(id, size_id, data)
+
+
+@router.get("/{id}/sizes/{size_id}/recipe", response_model=List[RecipeItemResponse], summary="Get the components in one finished piece")
+def get_recipe(
+    id: uuid.UUID,
+    size_id: uuid.UUID,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
+) -> List[RecipeItemResponse]:
+    service = RecipeService(db)
+    return service.get_recipe(id, size_id)
+
+
+@router.put("/{id}/sizes/{size_id}/recipe", response_model=List[RecipeItemResponse], summary="Replace the recipe of a size (Owner only)")
+def replace_recipe(
+    id: uuid.UUID,
+    size_id: uuid.UUID,
+    data: RecipeUpdate,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(require_owner)],
+) -> List[RecipeItemResponse]:
+    service = RecipeService(db)
+    return service.replace_recipe(id, size_id, data)
+
+
+@router.get("/{id}/sizes/{size_id}/material-requirement", response_model=MaterialRequirementResponse, summary="Check whether there is enough material for a production run")
+def get_material_requirement(
+    id: uuid.UUID,
+    size_id: uuid.UUID,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
+    quantity: Decimal = Query(..., gt=0),
+) -> MaterialRequirementResponse:
+    service = RecipeService(db)
+    return service.get_material_requirement(id, size_id, quantity)

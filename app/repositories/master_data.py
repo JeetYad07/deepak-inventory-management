@@ -1,4 +1,5 @@
 import uuid
+from decimal import Decimal
 from typing import List, Optional
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
@@ -59,11 +60,18 @@ class ProductRepository(BaseRepository[Product]):
         )
         return list(self.db.scalars(stmt).all())
 
-    def add_size(self, product_id: uuid.UUID, size_name: str, is_active: bool = True) -> ProductSize:
+    def add_size(
+        self,
+        product_id: uuid.UUID,
+        size_name: str,
+        is_active: bool = True,
+        piece_weight_grams: Optional[Decimal] = None,
+    ) -> ProductSize:
         new_size = ProductSize(
             product_id=product_id,
             size_name=size_name.strip(),
-            is_active=is_active
+            is_active=is_active,
+            piece_weight_grams=piece_weight_grams
         )
         self.db.add(new_size)
         self.db.commit()

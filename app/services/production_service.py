@@ -3,8 +3,10 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from typing import List, Optional
 from fastapi import HTTPException, status
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.models.master_data import Product, ProductSize
 from app.models.production import (
     PackingRecord,
@@ -133,7 +135,8 @@ class ProductionService:
             raise HTTPException(status_code=400, detail="Invalid product size for this product.")
 
         if data.production_batch_id:
-            pb = self.db.get(ProductionBatch, data.production_batch_id)
+            # Locked so that simultaneous packings see each other's weight
+            pb = self.prod_repo.get_for_update(data.production_batch_id)
             if not pb:
                 raise HTTPException(status_code=404, detail="Production batch not found.")
             if (pb.product_id, pb.product_size_id) != (data.product_id, data.product_size_id):
@@ -154,6 +157,9 @@ class ProductionService:
         else:
             total_weight = calculated_weight
 
+        if data.production_batch_id and size.piece_weight_grams is not None:
+            self._check_packable_weight(pb, size.piece_weight_grams, total_weight)
+
         packing = PackingRecord(
             packing_number=number,
             product_id=data.product_id,
@@ -168,6 +174,23 @@ class ProductionService:
         )
         created = self.packing_repo.create(packing)
         return self._packing_to_dto(created)
+
+    def _check_packable_weight(self, batch: ProductionBatch, piece_weight_grams: Decimal, new_weight: Decimal) -> None:
+        accepted = sum((q.accepted_quantity for q in batch.quality_records), Decimal("0"))
+        allowance = 1 + settings.PACKING_WEIGHT_TOLERANCE_PERCENT / 100
+        limit = accepted * piece_weight_grams / 1000 * allowance
+        packed = self.db.scalar(
+            select(func.coalesce(func.sum(PackingRecord.total_packed_weight_kg), Decimal("0")))
+            .where(PackingRecord.production_batch_id == batch.id)
+        )
+        if packed + new_weight > limit:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=(
+                    f"Packing {new_weight:.3f} KG is too much for this batch: {packed:.3f} KG is already packed, "
+                    f"and its {accepted:.0f} accepted pieces allow at most {limit:.3f} KG."
+                )
+            )
 
     def list_packing_records(self, **kwargs) -> List[PackingRecordResponse]:
         records = self.packing_repo.list_records(**kwargs)

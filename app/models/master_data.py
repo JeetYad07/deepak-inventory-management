@@ -1,8 +1,9 @@
 import enum
 import uuid
 from datetime import date
+from decimal import Decimal
 from typing import List, Optional
-from sqlalchemy import Boolean, Date, Enum, ForeignKey, String, Text, UniqueConstraint, Uuid
+from sqlalchemy import Boolean, Date, Enum, ForeignKey, Numeric, String, Text, UniqueConstraint, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin
@@ -40,6 +41,9 @@ class ProductSize(Base, TimestampMixin):
     )
     size_name: Mapped[str] = mapped_column(String(50), nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+    # Weight of one finished piece; limits how much of a batch can be packed
+    piece_weight_grams: Mapped[Optional[Decimal]] = mapped_column(Numeric(10, 3), nullable=True)
 
     product: Mapped["Product"] = relationship("Product", back_populates="sizes")
 
