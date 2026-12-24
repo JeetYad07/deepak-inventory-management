@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { DrawingGuard, loadCharts, useCharts } from "../charts";
 import { formatBalance, formatDate, formatNumber, formatShort, formatWholeRupees, localDate, moveDay, weekday } from "../helpers";
 import { useLoad, useOnReturn } from "../hooks";
 import { useText } from "../language";
 import type { Dashboard, SizeMaterial } from "../types";
 import { Loaded } from "../ui";
+import type { ProductRow } from "./Charts";
 
 export function Today() {
   const [today, setToday] = useState(localDate);
+  // Fetched alongside the figures, not after them
+  useEffect(() => void loadCharts().catch(() => {}), []);
   // Empty means today, so the page moves on by itself after midnight
   const [chosen, setChosen] = useState<string | null>(null);
   const day = chosen ?? today;
@@ -72,6 +76,7 @@ export function DaySwitch({ day, today, onMove }: { day: string; today: string; 
 export function Figures({ data, today, onDay }: FiguresProps) {
   const t = useText();
   const material = useRef<HTMLElement>(null);
+  const drawing = useCharts();
   const waiting: { key: string; href: string; label: string }[] = [];
   if (data.setup_unfinished) waiting.push({ key: "setup", href: "#/setup", label: t.today.setupUnfinished });
   if (data.corrections_waiting)
@@ -125,8 +130,8 @@ export function Figures({ data, today, onDay }: FiguresProps) {
         </Card>
       </div>
       <div className="pair">
-        <Week days={data.week} day={data.day} onDay={onDay} />
-        {data.products.length > 0 && <Products data={data} />}
+        <Week days={data.week} day={data.day} onDay={onDay} drawing={drawing} />
+        {data.products.length > 0 && <Products data={data} drawing={drawing} />}
       </div>
       <div className="pair">
         <Workers data={data} />
@@ -148,22 +153,27 @@ function Card(props: { href?: string; label: string; note: string; waiting?: boo
   );
 }
 
-// On a shorter bar the thinnest visible red would look like most of the day
-const SHORTEST_WITH_FAILED = 0.1;
+type Drawing = ReturnType<typeof useCharts>;
 
-const percent = (part: string, whole: number) => `${(Number(part) / whole) * 100}%`;
-
-function Week({ days, day, onDay }: { days: Dashboard["week"]; day: string; onDay: (day: string) => void }) {
+function Week({ days, day, onDay, drawing }: { days: Dashboard["week"]; day: string; onDay: (day: string) => void; drawing: Drawing }) {
   const t = useText();
-  const most = Math.max(...days.map((d) => Number(d.made)));
+  const { charts, failed, retry, broken } = drawing;
   return (
     <section className="entry">
       <h2>{t.today.week}</h2>
-      {most === 0 ? (
+      {days.every((d) => Number(d.made) === 0) ? (
         <p className="quiet">{t.today.weekEmpty}</p>
       ) : (
         <>
           <div className="week">
+            {charts && (
+              <div className="bars" aria-hidden="true">
+                <DrawingGuard onError={broken}>
+                  <charts.WeekBars days={days} />
+                </DrawingGuard>
+              </div>
+            )}
+            {/* A day without production has no bar to carry its number */}
             {days.map((d) => {
               const label = t.today.weekDay(formatDate(d.day), formatNumber(d.made), formatNumber(d.rejected));
               return (
@@ -175,16 +185,7 @@ function Week({ days, day, onDay }: { days: Dashboard["week"]; day: string; onDa
                   aria-current={d.day === day ? "date" : undefined}
                   onClick={() => onDay(d.day)}
                 >
-                  <span className="plot">
-                    <b>{formatShort(d.made)}</b>
-                    {Number(d.made) > 0 && (
-                      <span className="bar" style={{ height: percent(d.made, most) }}>
-                        {Number(d.rejected) > 0 && Number(d.made) >= most * SHORTEST_WITH_FAILED && (
-                          <span className="failed" style={{ height: percent(d.rejected, Number(d.made)) }} />
-                        )}
-                      </span>
-                    )}
-                  </span>
+                  <span className="plot">{(!charts || Number(d.made) === 0) && <b>{formatShort(d.made)}</b>}</span>
                   <small>
                     {weekday(d.day)}
                     <br />
@@ -194,10 +195,19 @@ function Week({ days, day, onDay }: { days: Dashboard["week"]; day: string; onDa
               );
             })}
           </div>
-          <p className="legend">
-            <span>{t.production.made}</span>
-            <span className="failed">{t.production.rejected}</span>
-          </p>
+          {failed ? (
+            <p className="quiet" role="status">
+              {t.today.noCharts}{" "}
+              <button type="button" className="link" onClick={() => void retry()}>
+                {t.tryAgain}
+              </button>
+            </p>
+          ) : (
+            <p className="legend">
+              <span>{t.production.made}</span>
+              <span className="failed">{t.production.rejected}</span>
+            </p>
+          )}
           <p className="quiet">{t.today.weekHint}</p>
         </>
       )}
@@ -205,24 +215,35 @@ function Week({ days, day, onDay }: { days: Dashboard["week"]; day: string; onDa
   );
 }
 
-function Products({ data }: { data: Dashboard }) {
+const LONG_NAME = 24;
+
+function Products({ data, drawing }: { data: Dashboard; drawing: Drawing }) {
   const t = useText();
-  const others = Number(data.other_products_made);
-  const rows = data.products.map((p) => ({ id: p.product_id, name: p.product_name, made: p.made }));
-  if (others > 0) rows.push({ id: "others", name: t.today.otherProducts, made: data.other_products_made });
-  const most = Math.max(...rows.map((r) => Number(r.made)));
+  const { charts, broken } = drawing;
+  const rows: ProductRow[] = data.products.map((p) => ({ id: p.product_id, name: p.product_name, made: p.made }));
+  if (Number(data.other_products_made) > 0)
+    rows.push({ id: "others", name: t.today.otherProducts, made: data.other_products_made, others: true });
   return (
     <section className="entry">
       <h2>{t.today.products}</h2>
-      <ul className="products">
-        {rows.map((r) => (
-          <li key={r.id} className="product">
-            <span>{r.name}</span>
-            <b>{formatNumber(r.made)}</b>
-            <span className={r.id === "others" ? "bar others" : "bar"} style={{ width: percent(r.made, most) }} />
-          </li>
-        ))}
-      </ul>
+      {/* Every line has the same height, so the bars drawn behind meet their names */}
+      <div className={rows.some((r) => r.name.length > LONG_NAME) ? "products tall" : "products"}>
+        {charts && (
+          <div className="bars" aria-hidden="true">
+            <DrawingGuard onError={broken}>
+              <charts.ProductBars rows={rows} />
+            </DrawingGuard>
+          </div>
+        )}
+        <ul>
+          {rows.map((r) => (
+            <li key={r.id} className="product">
+              <span title={r.name}>{r.name}</span>
+              <b>{formatNumber(r.made)}</b>
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }

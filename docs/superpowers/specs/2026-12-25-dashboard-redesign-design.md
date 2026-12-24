@@ -8,8 +8,8 @@ The owner wants to see how the week is going, which products are made, who worke
 
 ## Approaches
 
-1. **Extend the one summary request and draw with plain HTML and CSS (chosen).** Small on a weak signal, no new packages.
-2. **A chart library.** Bigger download for two simple bar charts.
+1. **Extend the one summary request and draw with plain HTML and CSS (chosen at first).** Small on a weak signal, no new packages.
+2. **A chart library (now used for the bars, see Recharts below).** Bigger download for two simple bar charts.
 3. **One request for each part.** Slower, and parts can fail separately.
 
 ## The page, top to bottom
@@ -36,6 +36,12 @@ One column on a phone; charts and tables side by side on a computer.
 - Cards and earnings show whole rupees. A worker's balance shows paise when there are any. Chart labels shorten from 10,000 (12.5K, 1.2L).
 - Phones still open on the previous version keep working: no field of the answer is removed.
 
+## Recharts (added on request, 25 December 2026)
+
+- Recharts draws the bars of the two charts. The cards, tables, names, numbers and day buttons stay our own.
+- It is a separate file of about 105 KB (compressed), fetched only by the Aaj page, so supervisors never download it.
+- If it does not arrive, the numbers and day buttons still work, with a note and "Phir se karo".
+
 ## Not included
 
-Choosing other periods, exports, new packages, a database change.
+Choosing other periods, exports, a database change.

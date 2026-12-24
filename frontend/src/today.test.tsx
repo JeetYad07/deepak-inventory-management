@@ -4,6 +4,7 @@ import { Shell } from "./App";
 import { formatShort, formatWholeRupees, moveDay } from "./helpers";
 import { setLanguage } from "./language";
 import { allowedPage, parsePage } from "./pages";
+import { weekBars } from "./screens/Charts";
 import { DaySwitch, Figures, Shown } from "./screens/Today";
 import type { Dashboard } from "./types";
 
@@ -103,9 +104,15 @@ it("opens Work only for today, because that screen starts on today", () => {
 });
 
 describe("the week", () => {
+  const day = (made: string, rejected = "0") => ({ day: "2026-12-25", made, rejected });
+  it("splits a day into good and failed pieces", () => {
+    expect(weekBars([day("100", "25"), day("0")])).toEqual([
+      { day: "2026-12-25", good: 75, failed: 25, label: "100" },
+      { day: "2026-12-25", good: 0, failed: 0, label: "0" },
+    ]);
+  });
   it("does not draw a small day as all failed", () => {
-    const small = quiet.week.map((d, i) => (i ? d : { ...d, made: "2.000", rejected: "1.000" }));
-    expect(figures({ week: small }).match(/class="failed" style/g)).toHaveLength(2);
+    expect(weekBars([day("10000"), day("200", "1")])[1]).toMatchObject({ good: 200, failed: 0 });
   });
   const bars = (page: string) => [...page.matchAll(/<button[^>]*aria-label="([^"]*bane[^"]*)"[^>]*>/g)];
   it("has a button for every day that says its figures in words", () => {
@@ -115,11 +122,9 @@ describe("the week", () => {
     expect(week[6][0]).toContain('aria-current="date"');
     expect(week.filter(([b]) => b.includes("aria-current"))).toHaveLength(1);
   });
-  it("scales to the busiest day and draws nothing for an idle one", () => {
-    const heights = [...figures().matchAll(/class="bar" style="height:([\d.]+)%/g)].map((m) => Number(m[1]));
-    expect(heights).toHaveLength(6);
-    expect(Math.max(...heights)).toBe(100);
-    expect(heights[0]).toBe(75);
+  it("shows every number even when the charts have not arrived", () => {
+    const page = figures();
+    for (const number of ["<b>90</b>", "<b>110</b>", "<b>0</b>", "<b>420</b>"]) expect(page).toContain(number);
   });
   it("says so when nothing was made, without empty charts", () => {
     const idle = quiet.week.map((d) => ({ ...d, made: "0.000", rejected: "0.000" }));
@@ -131,7 +136,7 @@ describe("the week", () => {
   it("compares products and gathers the rest", () => {
     expect(figures()).not.toContain("Baaki sab");
     const page = figures({ other_products_made: "840.000" });
-    expect([...page.matchAll(/class="bar[^"]*" style="width:([\d.]+)%/g)].map((m) => Number(m[1]))).toEqual([50, 12.5, 100]);
+    expect(page).toContain("<b>840</b>");
     expect(page).toContain("Baaki sab");
   });
 });
