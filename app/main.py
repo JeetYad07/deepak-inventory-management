@@ -7,6 +7,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.v1.api import api_router
 from app.core.config import settings
+from app.web import add_web_app
 
 # Setup logging
 logging.basicConfig(level=logging.INFO)
@@ -59,3 +60,4 @@ def health_check():
 
 
 app.include_router(api_router, prefix=settings.API_V1_STR)
+add_web_app(app)

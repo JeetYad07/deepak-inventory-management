@@ -261,11 +261,8 @@ Base URL: `/api/v1`
    ```bash
    docker-compose up --build -d
    ```
-3. Run the database seed script:
-   ```bash
-   docker-compose exec api python scripts/seed_db.py
-   ```
-4. Access Swagger UI at `http://localhost:8000/docs`.
+   The first start creates the tables, the two logins and the starting products and rates. Later starts leave your data alone.
+3. Open the supervisor app at `http://localhost:8000`, or Swagger UI at `http://localhost:8000/docs`.
 
 ---
 
@@ -368,3 +365,35 @@ The test scenarios cover:
 - Stock adjustment request & Owner approval workflow
 - Concurrency and negative warehouse stock prevention
 - All analytical and operational report endpoints
+
+---
+
+## 8. Automatic Checks and Free Hosting
+
+GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`. It runs all backend tests including the PostgreSQL ones, checks the migrations, tests and builds the supervisor app, then builds the Docker image, starts it and signs in.
+
+On `main`, that same image is then published to GitHub Container Registry as `ghcr.io/jeetyad07/deepak-inventory-management`, tagged `latest` and with the commit ID.
+
+Render (`render.yaml`) runs the published image and builds nothing itself. GitHub Actions tells it to deploy once every check passes. One free service runs both the API and the supervisor app; the database is a free Neon PostgreSQL.
+
+### First-time setup
+
+1. Push to `main` and wait for the CI run to publish the first image. Then open the package from your GitHub profile's **Packages** tab and, if it is private, set its visibility to **Public** under **Package settings** so Render can download it. The image contains the application code but no passwords.
+2. At [neon.com](https://neon.com), create a project in **AWS Asia Pacific (Singapore)**. Turn off connection pooling in the connection dialog and copy the connection string.
+3. At [render.com](https://render.com), choose **New > Blueprint** and select the repository. Render asks for:
+   - `DATABASE_URL`: the Neon connection string
+   - `FIRST_SUPERUSER_EMAIL` and `FIRST_SUPERUSER_PASSWORD`: the owner's login
+   - `FIRST_SUPERVISOR_EMAIL` and `FIRST_SUPERVISOR_PASSWORD`: the supervisor's login
+
+   Use new, long passwords. The app refuses to start with the example ones, and changing these settings later does not change existing logins.
+4. In the Render service's **Settings**, copy the **Deploy Hook** URL. In the GitHub repository, open **Settings > Secrets and variables > Actions** and save it as a secret named `RENDER_DEPLOY_HOOK_URL`. Until then, images are published but not deployed.
+5. For a demo, load the sample data once from your computer. Never do this on the database for real use:
+   ```bash
+   DATABASE_URL='<Neon connection string>' python scripts/seed_demo.py
+   ```
+
+### Free plan limits
+
+- The service sleeps after 15 minutes without visitors, and the next visit then takes about a minute.
+- The database holds 1 GB, and stops until the next month if its monthly allowance runs out.
+- This is enough for a demo. Before real use, move to a paid plan and set up database backups.

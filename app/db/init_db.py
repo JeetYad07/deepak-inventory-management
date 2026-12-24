@@ -136,3 +136,11 @@ def init_db(db: Session) -> None:
             )
             rate_repo.create(new_rate)
             logger.info(f"Configured initial rate for {name}: {default_rate}")
+
+
+def init_db_if_empty(db: Session) -> bool:
+    """Seed only a new database, so a restart never brings back defaults the owner changed."""
+    if db.query(User).first():
+        return False
+    init_db(db)
+    return True
