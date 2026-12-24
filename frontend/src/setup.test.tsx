@@ -32,6 +32,9 @@ describe("addresses", () => {
     expect(allowedPage("setup", "SUPERVISOR")).toBe("account");
     expect(allowedPage("setup", "OWNER")).toBe("setup");
     expect(allowedPage("stock", "SUPERVISOR")).toBe("stock");
+    expect(allowedPage("wages", "SUPERVISOR")).toBe("work");
+    expect(allowedPage("wages", "SUPERVISOR", true)).toBe("wages");
+    expect(allowedPage("wages", "OWNER")).toBe("wages");
   });
 });
 
@@ -54,7 +57,7 @@ it("still offers workers who left with material, once each", () => {
 
 describe("the way in", () => {
   const account = (role: "OWNER" | "SUPERVISOR") => {
-    const user = { full_name: "Ram", username: "ram", email: null, role };
+    const user = { full_name: "Ram", username: "ram", email: null, can_pay: false, role };
     const masters: Masters = { user, products: [], components: [], workers: [], workTypes: [] };
     return html(<MastersContext.Provider value={masters}><Account onSignOut={nothing} /></MastersContext.Provider>);
   };

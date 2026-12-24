@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.core.dependencies import (
     get_current_active_user,
     require_owner,
-    require_supervisor_or_owner,
+    require_payer,
 )
 from app.db.session import get_db
 from app.models.user import User
@@ -75,7 +75,7 @@ def update_work_rate(
 def create_worker_payment(
     data: WorkerPaymentCreate,
     db: Annotated[Session, Depends(get_db)],
-    current_user: Annotated[User, Depends(require_supervisor_or_owner)],
+    current_user: Annotated[User, Depends(require_payer)],
 ) -> WorkerPaymentResponse:
     service = DailyWorkService(db)
     return service.record_payment(data, current_user.id)
@@ -85,7 +85,7 @@ def create_worker_payment(
 def list_worker_payments(
     id: uuid.UUID,
     db: Annotated[Session, Depends(get_db)],
-    current_user: Annotated[User, Depends(get_current_active_user)],
+    current_user: Annotated[User, Depends(require_payer)],
     skip: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=1000),
 ) -> List[WorkerPaymentResponse]:
@@ -97,7 +97,7 @@ def list_worker_payments(
 def get_worker_earnings(
     id: uuid.UUID,
     db: Annotated[Session, Depends(get_db)],
-    current_user: Annotated[User, Depends(get_current_active_user)],
+    current_user: Annotated[User, Depends(require_payer)],
 ) -> WorkerEarningsResponse:
     service = DailyWorkService(db)
     return service.get_worker_earnings(id)

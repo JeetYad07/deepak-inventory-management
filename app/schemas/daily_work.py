@@ -130,6 +130,7 @@ class WorkerPaymentResponse(BaseModel):
     reference_number: Optional[str] = None
     remarks: Optional[str] = None
     paid_by_id: uuid.UUID
+    paid_by_name: str
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)

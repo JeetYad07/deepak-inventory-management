@@ -204,6 +204,25 @@ form {
   background: var(--page);
 }
 
+/* A choice to tick, with the whole line as its target */
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  font-weight: 600;
+}
+.check input {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  accent-color: var(--ink);
+}
+.check small {
+  display: block;
+}
+
 /* Ruled lines: name on the left, figure on the right */
 .ruled {
   margin: 0;

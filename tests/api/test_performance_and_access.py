@@ -122,12 +122,14 @@ def test_earnings_report_totals_and_constant_query_count(post, get, size, count_
     for number, amount in (("PAY-1", "1.50"), ("PAY-2", "0.50")):
         post("/worker-payments", {"payment_number": number, "worker_id": ram, "payment_date": "2026-12-03", "amount": amount})
 
+    get("/auth/me")  # so both counts start with the signed-in user loaded
     with count_queries() as few:
         rows = {r["worker_id"]: r for r in get("/reports/worker-earnings")}
     assert [Decimal(rows[ram][k]) for k in ("total_earned", "total_paid", "outstanding_balance")] == [4, 2, 2]
     assert [Decimal(rows[idle][k]) for k in ("total_earned", "total_paid", "outstanding_balance")] == [0, 0, 0]
 
     make_workers(post, 5, prefix="X")
+    get("/auth/me")
     with count_queries() as many:
         assert len(get("/reports/worker-earnings")) == 7
     assert len(many) == len(few)

@@ -18,9 +18,13 @@ export function parsePage(hash: string): { page?: Page; section?: Section } {
   return section ? { page, section } : { page };
 }
 
+/** Who may see wages and record payments. The server checks this too. */
+export const mayPay = (user: Pick<User, "role" | "can_pay">) => user.role === "OWNER" || user.can_pay;
+
 /** The page to show: the one asked for, if this person may see it. */
-export function allowedPage(page: Page | undefined, role: User["role"]): Page {
+export function allowedPage(page: Page | undefined, role: User["role"], pays = false): Page {
   if (role === "OWNER") return page ?? "today";
   if (page === "setup") return "account";
+  if (page === "wages" && !pays) return "work";
   return page === undefined || page === "today" ? "work" : page;
 }

@@ -98,6 +98,7 @@ function SupervisorLogin() {
   const [fullName, setFullName] = useState("");
   const [username, setUsername] = useState("");
   const [pin, setPin] = useState("");
+  const [canPay, setCanPay] = useState(false);
   const saving = useSave();
   const t = useText();
   const supervisors = useLoad<Supervisor[]>("/auth/supervisors");
@@ -106,13 +107,15 @@ function SupervisorLogin() {
   const choose = (next: string) => {
     setId(next);
     setFullName("");
-    setUsername(supervisors.data?.find((s) => s.id === next)?.username ?? "");
+    const chosen = supervisors.data?.find((s) => s.id === next);
+    setUsername(chosen?.username ?? "");
+    setCanPay(chosen?.can_pay ?? false);
     setPin("");
   };
   const onSave = async () => {
     const saved = isNew
-      ? await api<User>("POST", "/auth/supervisors", { full_name: fullName, username, password: pin })
-      : await api<User>("PUT", `/auth/supervisors/${id}`, { username, ...(pin && { password: pin }) });
+      ? await api<User>("POST", "/auth/supervisors", { full_name: fullName, username, password: pin, can_pay: canPay })
+      : await api<User>("PUT", `/auth/supervisors/${id}`, { username, can_pay: canPay, ...(pin && { password: pin }) });
     choose(NEW);
     supervisors.reload();
     return t.account.supervisorSaved(saved.full_name, saved.username ?? "");
@@ -147,6 +150,13 @@ function SupervisorLogin() {
             optional={!isNew}
           />
           <p className="hint">{t.account.pinHint}</p>
+          <label className="check">
+            <input type="checkbox" checked={canPay} onChange={(e) => setCanPay(e.target.checked)} />
+            <span>
+              {t.account.canPay}
+              <small>{t.account.canPayHint}</small>
+            </span>
+          </label>
         </SaveForm>
       )}
     </Loaded>

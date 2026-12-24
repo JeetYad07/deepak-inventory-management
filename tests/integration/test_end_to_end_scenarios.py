@@ -240,20 +240,20 @@ def test_full_manufacturing_lifecycle_scenarios_1_to_12(
     # Day 1: 50*2.50 (125) + 80*1.50 (120) + 40*1.20 (48) = 293.00
     # Day 2: 20*2.50 (50) = 50.00
     # Total = 343.00
-    earn_ram = client.get(f"/api/v1/workers/{w_ram['id']}/earnings", headers=supervisor_headers).json()
+    earn_ram = client.get(f"/api/v1/workers/{w_ram['id']}/earnings", headers=owner_headers).json()
     assert Decimal(str(earn_ram["total_earnings"])) == Decimal("343.00")
 
     # Change fitting rate to 5.00
     client.put(f"/api/v1/work-rates/{r_fit['id']}", headers=owner_headers, json={"rate": "5.00"})
 
     # Historical earnings MUST NOT change
-    earn_ram_post = client.get(f"/api/v1/workers/{w_ram['id']}/earnings", headers=supervisor_headers).json()
+    earn_ram_post = client.get(f"/api/v1/workers/{w_ram['id']}/earnings", headers=owner_headers).json()
     assert Decimal(str(earn_ram_post["total_earnings"])) == Decimal("343.00")
 
     # Record payment of 200.00
     client.post(
         "/api/v1/worker-payments",
-        headers=supervisor_headers,
+        headers=owner_headers,
         json={
             "payment_number": "PAY-E2E-001",
             "worker_id": w_ram["id"],
@@ -264,7 +264,7 @@ def test_full_manufacturing_lifecycle_scenarios_1_to_12(
     )
 
     # Balance = 343 - 200 = 143.00
-    earn_ram_paid = client.get(f"/api/v1/workers/{w_ram['id']}/earnings", headers=supervisor_headers).json()
+    earn_ram_paid = client.get(f"/api/v1/workers/{w_ram['id']}/earnings", headers=owner_headers).json()
     assert Decimal(str(earn_ram_paid["outstanding_balance"])) == Decimal("143.00")
 
     # -------------------------------------------------------------------------

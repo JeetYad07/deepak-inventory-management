@@ -12,7 +12,7 @@ const nothing = () => {};
 beforeEach(() => setLanguage("hinglish"));
 
 describe("the frame around every screen", () => {
-  const shell = () => html(<Shell page="work" userName="Ram">page</Shell>);
+  const shell = (mayPay = true) => html(<Shell page="work" userName="Ram" mayPay={mayPay}>page</Shell>);
 
   it("has an icon and a word on each of the five tabs", () => {
     const links = shell().match(/<nav.*<\/nav>/)![0].match(/<a .*?<\/a>/g)!;
@@ -21,6 +21,11 @@ describe("the frame around every screen", () => {
       expect(links[i]).toMatch(/<svg [^>]*aria-hidden="true"/);
       expect(links[i]).toContain(word);
     });
+  });
+  it("leaves out Paisa for those who may not pay", () => {
+    const nav = shell(false).match(/<nav.*<\/nav>/)![0];
+    expect(nav.match(/<a /g)).toHaveLength(4);
+    expect(nav).not.toContain("#/wages");
   });
   it("marks the open tab", () => {
     expect(shell().match(/aria-current="page"/g)).toHaveLength(1);
@@ -100,7 +105,7 @@ describe("the material check answer", () => {
 describe("the account page", () => {
   const page = (role: "OWNER" | "SUPERVISOR") => {
     const masters: Masters = {
-      user: { full_name: "Ram Kumar", username: "ram", email: null, role }, products: [], components: [], workers: [], workTypes: [],
+      user: { full_name: "Ram Kumar", username: "ram", email: null, role, can_pay: false }, products: [], components: [], workers: [], workTypes: [],
     };
     return html(<MastersContext.Provider value={masters}><Account onSignOut={nothing} /></MastersContext.Provider>);
   };

@@ -4,7 +4,7 @@ import { MastersContext, ReloadContext, SavedContext, useOnReturn, type Masters 
 import { HomeIcon, PersonIcon, TabIcon } from "./icons";
 import { useText } from "./language";
 import { labelSameNames } from "./lists";
-import { allowedPage, parsePage, TAB_IDS, type Page } from "./pages";
+import { allowedPage, mayPay, parsePage, TAB_IDS, type Page } from "./pages";
 import { Account } from "./screens/Account";
 import { Login } from "./screens/Login";
 import { Material } from "./screens/Material";
@@ -28,7 +28,7 @@ async function loadMasters(): Promise<Masters> {
 }
 
 /** The header and menu around every screen. */
-export function Shell(props: { page: Page; userName: string; isOwner?: boolean; children: ReactNode }) {
+export function Shell(props: { page: Page; userName: string; isOwner?: boolean; mayPay?: boolean; children: ReactNode }) {
   const t = useText();
   return (
     <>
@@ -53,7 +53,7 @@ export function Shell(props: { page: Page; userName: string; isOwner?: boolean; 
         </a>
       </header>
       <nav aria-label={t.menu}>
-        {TAB_IDS.map((id) => (
+        {TAB_IDS.filter((id) => id !== "wages" || props.mayPay).map((id) => (
           <a key={id} href={`#/${id}`} aria-current={id === props.page ? "page" : undefined}>
             <TabIcon tab={id} />
             {t.tabs[id]}
@@ -148,12 +148,13 @@ export function App() {
       </main>
     );
 
-  const page = allowedPage(route.page, masters.user.role);
+  const { user } = masters;
+  const page = allowedPage(route.page, user.role, mayPay(user));
   return (
     <MastersContext.Provider value={masters}>
       <ReloadContext.Provider value={reload}>
         <SavedContext.Provider value={setSaved}>
-          <Shell page={page} userName={masters.user.full_name} isOwner={masters.user.role === "OWNER"}>
+          <Shell page={page} userName={user.full_name} isOwner={user.role === "OWNER"} mayPay={mayPay(user)}>
             {page === "today" && <Today />}
             {page === "work" && <Work />}
             {page === "material" && <Material />}

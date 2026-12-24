@@ -61,8 +61,8 @@ export type SetupSummary = {
   sizes_without_materials: string[];
   work_types_without_rate: string[];
 };
-export type Supervisor = { id: string; full_name: string; username: string | null; email: string | null };
-export type User = { full_name: string; username: string | null; email: string | null; role: "OWNER" | "SUPERVISOR" };
+export type Supervisor = { id: string; full_name: string; username: string | null; email: string | null; can_pay: boolean };
+export type User = { full_name: string; username: string | null; email: string | null; role: "OWNER" | "SUPERVISOR"; can_pay: boolean };
 
 export type WorkEntry = {
   id: string;
@@ -159,4 +159,4 @@ export type Earnings = {
   breakdown_by_operation: { work_type_id: string; work_type_name: string; total_quantity: string; total_amount: string }[];
 };
 
-export type Payment = { id: string; payment_number: string; payment_date: string; amount: string; payment_mode: "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" };
+export type Payment = { id: string; payment_number: string; paid_by_name: string; payment_date: string; amount: string; payment_mode: "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" };

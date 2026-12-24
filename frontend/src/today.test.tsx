@@ -40,7 +40,7 @@ describe("the first page", () => {
     expect(allowedPage(parsePage("#/today").page, "SUPERVISOR")).toBe("work");
   });
   it("can be reached from the header by the owner only", () => {
-    const shell = (isOwner: boolean) => html(<Shell page="stock" userName="D" isOwner={isOwner}>page</Shell>);
+    const shell = (isOwner: boolean) => html(<Shell page="stock" userName="D" isOwner={isOwner} mayPay>page</Shell>);
     expect(links(shell(true))).toContain("#/today");
     expect(links(shell(false))).not.toContain("#/today");
     expect(shell(true).match(/<nav.*<\/nav>/)![0].match(/<a /g)).toHaveLength(5);

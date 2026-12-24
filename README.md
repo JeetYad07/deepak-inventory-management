@@ -192,8 +192,8 @@ Base URL: `/api/v1`
 | | GET | `/workers/{id}` | Authenticated | Get worker by ID |
 | | PUT | `/workers/{id}` | OWNER | Update worker details |
 | | GET | `/workers/{id}/material-balance` | Authenticated | View worker outstanding component balances |
-| | GET | `/workers/{id}/earnings` | Authenticated | Worker earnings, payments & balance summary |
-| | GET | `/workers/{id}/payments` | Authenticated | Worker payment transaction history |
+| | GET | `/workers/{id}/earnings` | OWNER, or a supervisor allowed to pay | Worker earnings, payments & balance summary |
+| | GET | `/workers/{id}/payments` | OWNER, or a supervisor allowed to pay | Worker payment transaction history |
 | **Work Types** | GET | `/work-types` | Authenticated | List configurable operations |
 | | POST | `/work-types` | OWNER | Create new operation |
 | | PUT | `/work-types/{id}` | OWNER | Update / deactivate operation |
@@ -201,7 +201,7 @@ Base URL: `/api/v1`
 | | POST | `/work-rates` | OWNER | Configure rate for operation |
 | | PUT | `/work-rates/{id}` | OWNER | Update work rate |
 | | POST | `/work-rates/end-own` | OWNER | Return a product or size to the normal rate |
-| | POST | `/worker-payments` | SUPERVISOR/OWNER | Record payment to worker |
+| | POST | `/worker-payments` | OWNER, or a supervisor allowed to pay | Record payment to worker |
 | **Factory Setup** | GET | `/setup/summary` | OWNER | Counts, and what is still missing |
 | **Dashboard** | GET | `/dashboard` | OWNER | The day's figures and what needs an answer |
 | **Processing** | POST | `/processing-batches` | SUPERVISOR/OWNER | Record machine raw input & output |
@@ -238,12 +238,12 @@ Base URL: `/api/v1`
 | **Reports** | GET | `/reports/daily-production` | Authenticated | Daily production summary report |
 | | GET | `/reports/monthly-production`| Authenticated | Monthly production summary report |
 | | GET | `/reports/size-wise-production` | Authenticated | Size-wise production report |
-| | GET | `/reports/worker-wise-work` | Authenticated | Worker productivity report |
+| | GET | `/reports/worker-wise-work` | OWNER, or a supervisor allowed to pay | Worker productivity report |
 | | GET | `/reports/operation-wise-work`| Authenticated | Operation quantities & amounts report |
 | | GET | `/reports/inventory` | Authenticated | Component warehouse inventory report |
 | | GET | `/reports/worker-held-stock`| Authenticated | Worker-held material balance report |
 | | GET | `/reports/packing` | Authenticated | Finished goods packing report |
-| | GET | `/reports/worker-earnings` | Authenticated | Worker earnings & payments summary |
+| | GET | `/reports/worker-earnings` | OWNER, or a supervisor allowed to pay | Worker earnings & payments summary |
 
 ---
 
@@ -324,6 +324,8 @@ Every code it adds starts with `DEMO-`. Use a separate test database: the record
 The app opens in Hinglish. The **English** link at the top, and on the sign-in page, switches the language, and the phone remembers the choice. All wording is in `frontend/src/texts.ts`; translated server errors are in `frontend/src/serverErrors.ts`.
 
 A phone-friendly web app for daily entry lives in `frontend/`. Its own guide is [frontend/README.md](frontend/README.md). It covers daily work, material, production, quality checks, packing, stock, corrections and wages.
+
+Wages (**Paisa**) are for the owner only. In **Account**, under the supervisor's login, the owner can let a supervisor pay workers; that supervisor then sees every worker's wages and can record payments. Each payment shows who recorded it.
 
 The owner's first page is **Aaj** (Today): what needs an answer, the day's production and wages, and the total still to pay. Below that are a chart of the last seven days, a chart of the products made in them, the workers of the day, and how long material will last. A size counts as low when its material covers less than three days, at the pace of the last thirty. The home icon leads back to it.
 

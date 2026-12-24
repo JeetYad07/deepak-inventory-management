@@ -44,12 +44,14 @@ class SupervisorCreate(BaseModel):
     full_name: str = Field(min_length=1, max_length=255)
     username: Username
     password: str
+    can_pay: bool = False
 
 
 class SupervisorUpdate(BaseModel):
     username: Username
-    # Left out to keep the current one
+    # Left out to keep the current ones
     password: Optional[str] = None
+    can_pay: Optional[bool] = None
 
 
 class UserUpdate(BaseModel):
@@ -66,6 +68,7 @@ class UserResponse(BaseModel):
     email: Optional[EmailStr]
     full_name: str
     role: UserRole
+    can_pay: bool
     is_active: bool
     created_at: datetime
     updated_at: datetime

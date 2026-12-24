@@ -78,7 +78,7 @@ function WorkerWages({ workerId, onPaid }: { workerId: string; onPaid: () => voi
               <Line
                 key={p.id}
                 label={formatDate(p.payment_date)}
-                note={`${t.wages[p.payment_mode]}, ${p.payment_number}`}
+                note={`${t.wages[p.payment_mode]}, ${p.payment_number}, ${t.wages.recordedBy(p.paid_by_name)}`}
               >
                 <span className="figure">{formatRupees(p.amount)}</span>
               </Line>
