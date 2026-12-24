@@ -1,0 +1,41 @@
+import type { ReactNode } from "react";
+
+export type Tab = "work" | "material" | "production" | "stock" | "wages";
+
+const DRAWINGS: Record<Tab, ReactNode> = {
+  // A pencil
+  work: <path d="M4 20l1-5L16 4l4 4L9 19l-5 1zM13.5 6.5l4 4" />,
+  // A box passed to a hand
+  material: <path d="M7 3h10v8H7zM12 3v3M3 14h4l3 2h4a1.5 1.5 0 010 3h-4M14 17l5-3a1.6 1.6 0 012 2.5L15 21H3" />,
+  // A factory
+  production: <path d="M3 21V10l6 4v-4l6 4V3h4l2 18zM8 17.5h2M13 17.5h2" />,
+  // Stacked boxes
+  stock: <path d="M7.5 3h9v8h-9zM3 11h9v10H3zM12 11h9v10h-9zM12 3v2.5M7.5 11v2.5M16.5 11v2.5" />,
+  // A rupee sign
+  wages: <path d="M6 4h12M6 8.5h12M6 4h3.5a4.5 4.5 0 010 9H6l8 7.5" />,
+};
+
+function Icon({ children }: { children: ReactNode }) {
+  return (
+    <svg
+      className="icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {children}
+    </svg>
+  );
+}
+
+export const Tick = () => (
+  <Icon>
+    <path d="M4 12.5l5.5 5.5L20 6.5" />
+  </Icon>
+);
+
+export const TabIcon = ({ tab }: { tab: Tab }) => <Icon>{DRAWINGS[tab]}</Icon>;

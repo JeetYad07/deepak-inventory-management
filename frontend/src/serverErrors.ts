@@ -1,0 +1,126 @@
+import { formatDate, formatNumber as n } from "./helpers";
+import type { Language } from "./language";
+
+type Rule = {
+  /** Words that must still exist in the server's code. Missing when the message comes from a library. */
+  source?: string;
+  match: RegExp;
+  say: (...found: string[]) => string;
+};
+
+const MOVEMENT: Record<string, string> = { CONSUMPTION: "Laga", RETURN: "Wapas", SCRAP: "Kharab" };
+
+export const RULES: Rule[] = [
+  { match: /^email: /, say: () => "Email sahi nahi hai." },
+  {
+    source: "A database error occurred while processing the request.",
+    match: /^A database error occurred/,
+    say: () => "Kaam nahi hua. Thodi der baad phir se karo.",
+  },
+  {
+    source: "Incorrect email or password",
+    match: /^Incorrect email or password/,
+    say: () => "Email ya password galat hai.",
+  },
+  {
+    source: "Could not validate credentials",
+    match: /^Could not validate credentials/,
+    say: () => "Phir se login karo.",
+  },
+  {
+    source: "Inactive user",
+    match: /^(?:Inactive user|User account is inactive)/,
+    say: () => "Aapka login band hai. Malik se baat karo.",
+  },
+  {
+    source: "User does not have sufficient permissions.",
+    match: /^User does not have sufficient permissions/,
+    say: () => "Yeh kaam aap nahi kar sakte. Malik se baat karo.",
+  },
+  {
+    source: "Insufficient warehouse stock for component '",
+    match: /^Insufficient warehouse stock for component '(.+)'\. Available: ([\d.]+), Requested: ([\d.]+)/,
+    say: (name, available, asked) => `Stock mein ${name} kam hai. Stock mein ${n(available)} hai, aapne ${n(asked)} maanga.`,
+  },
+  {
+    source: "Outstanding balance is only ",
+    match: /^Cannot process (\w+) of ([\d.]+)\. Outstanding balance is only (-?\d+(?:\.\d+)?)/,
+    say: (type, asked, left) =>
+      `${MOVEMENT[type] ?? type} mein ${n(asked)} nahi likh sakte. Karigar ke paas sirf ${n(left)} baaki hai.`,
+  },
+  {
+    source: "Work entry already exists for worker '",
+    match: /^Work entry already exists for worker '(.+)' on \S+ for operation '(.+)'/,
+    say: (worker, operation) => `${worker} ka ${operation} is din pehle se save hai. Neeche list mein Badlo dabao.`,
+  },
+  {
+    source: "No active work rate for operation '",
+    match: /^No active work rate for operation '(.+)' in effect on (\d{4}-\d\d-\d\d)/,
+    say: (operation, day) => `${formatDate(day)} ke liye ${operation} ka rate set nahi hai. Malik se bolo.`,
+  },
+  {
+    source: "Cannot record work for inactive worker '",
+    match: /^Cannot record work for inactive worker '(.+)'/,
+    say: (worker) => `${worker} ab kaam par nahi hai.`,
+  },
+  {
+    source: "Cannot record work for an inactive worker.",
+    match: /^Cannot (?:record work for|issue material to) an inactive worker/,
+    say: () => "Yeh karigar ab kaam par nahi hai.",
+  },
+  {
+    source: "Cannot record work for inactive operation '",
+    match: /^Cannot record work for inactive operation '(.+)'/,
+    say: (operation) => `${operation} ka kaam band hai.`,
+  },
+  {
+    source: "' does not match the unit '",
+    match: /^Unit '(.+)' does not match the unit '(.+)' used for '(.+)'/,
+    say: (wrong, right, name) => `${name} ${right} mein likha jaata hai, ${wrong} mein nahi.`,
+  },
+  {
+    source: "No recipe has been set for this product size.",
+    match: /^No recipe has been set/,
+    say: () => "Is size mein kitna maal lagta hai, yeh set nahi hai. Malik se bolo.",
+  },
+  {
+    source: "Segregation batch is already confirmed.",
+    match: /^Segregation batch is already confirmed/,
+    say: () => "Yeh maal pehle hi stock mein daal diya hai.",
+  },
+  {
+    source: "Quality quantities total (",
+    match: /^Quality quantities total \(([\d.]+),.*exceeds total produced quantity \(([\d.]+)\)/,
+    say: (total, made) => `Zyada pieces likhe hain. Total ${n(total)} ho raha hai, lekin bane sirf ${n(made)} the.`,
+  },
+  {
+    source: " KG is too much for this batch: ",
+    match: /^Packing ([\d.]+) KG is too much for this batch: ([\d.]+) KG is already packed.*at most ([\d.]+) KG/,
+    say: (added, packed, limit) =>
+      `${n(added)} kg zyada hai. Is batch mein ${n(limit)} kg tak pack ho sakta hai, ${n(packed)} kg pehle se pack hai.`,
+  },
+  {
+    source: "Stock adjustment would result in negative stock",
+    match: /^Stock adjustment would result in negative stock/,
+    say: () => "Aisa karne se stock zero se kam ho jayega.",
+  },
+  {
+    source: " adjustment in status '",
+    match: /^Cannot (?:approve|reject) adjustment in status/,
+    say: () => "Is ginti ka jawab pehle hi de diya gaya hai.",
+  },
+  {
+    match: /should have no more than (\d+) decimal places/,
+    say: (places) => `Point ke baad ${places} number tak hi likho.`,
+  },
+];
+
+/** An error without a rule is shown as it came, never hidden. */
+export function translateServerError(message: string, language: Language): string {
+  if (language === "en") return message;
+  for (const { match, say } of RULES) {
+    const found = match.exec(message);
+    if (found) return say(...found.slice(1));
+  }
+  return message;
+}

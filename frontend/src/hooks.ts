@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { api } from "./api";
+import { useText } from "./language";
 import type { Component, Product, User, Worker, WorkType } from "./types";
 
 export type Masters = {
@@ -14,19 +15,20 @@ export const MastersContext = createContext<Masters | null>(null);
 
 export function useMasters() {
   const masters = useContext(MastersContext);
+  const t = useText();
   if (!masters) throw new Error("Masters are not loaded");
 
   const sizeLabel = (sizeId: string) => {
     for (const product of masters.products) {
       const size = product.sizes.find((s) => s.id === sizeId);
-      if (size) return `${product.name}, size ${size.size_name}`;
+      if (size) return t.sizeOf(product.name, size.size_name);
     }
-    return "Unknown size";
+    return t.unknownSize;
   };
-  const componentName = (id: string) => masters.components.find((c) => c.id === id)?.name ?? "Unknown component";
+  const componentName = (id: string) => masters.components.find((c) => c.id === id)?.name ?? t.unknownComponent;
   const sizeKeys = (sizeId: string) => {
     const product = masters.products.find((p) => p.sizes.some((s) => s.id === sizeId));
-    if (!product) throw new Error("Choose a product size.");
+    if (!product) throw new Error(t.chooseSize);
     return { product_id: product.id, product_size_id: sizeId };
   };
   return { ...masters, sizeLabel, componentName, sizeKeys };
@@ -55,17 +57,22 @@ export function useLoad<T>(path: string | null) {
   return { data: fresh.data, error: fresh.error, reload };
 }
 
-/** Runs one save at a time and keeps its outcome for a <Notice>. */
+/** Shows a success above every screen, so it outlives the form that saved. */
+export const SavedContext = createContext<(message: string | null) => void>(() => {});
+
+/** Runs one save at a time. Errors stay beside the form; a null result has nothing to announce. */
 export function useSave() {
+  const showSaved = useContext(SavedContext);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
 
-  const save = async (action: () => Promise<string>) => {
+  const save = async (action: () => Promise<string | null>) => {
     if (busy) return;
     setBusy(true);
     setNotice(null);
+    showSaved(null);
     try {
-      setNotice({ kind: "ok", text: await action() });
+      showSaved(await action());
     } catch (error) {
       setNotice({ kind: "error", text: (error as Error).message });
     } finally {

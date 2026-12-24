@@ -318,6 +318,8 @@ Every code it adds starts with `DEMO-`. Use a separate test database: the record
 
 ### Supervisor app
 
+The app opens in Hinglish. The **English** link at the top, and on the sign-in page, switches the language, and the phone remembers the choice. All wording is in `frontend/src/texts.ts`; translated server errors are in `frontend/src/serverErrors.ts`.
+
 A phone-friendly web app for daily entry lives in `frontend/`. It covers daily work, material, production, quality checks, packing, stock, corrections and wages. Products, workers, rates and recipes are still set up through the API docs at `/docs`.
 
 It needs Node 22.12 or newer, with the backend running on port 8000:
