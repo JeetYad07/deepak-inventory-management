@@ -1,8 +1,8 @@
 import { text as texts } from "./language";
 import type { HeldItem } from "./types";
 
-/** Rows with a quantity above zero, exactly as typed. */
-export function filledRows(values: Record<string, string>): [string, string][] {
+/** Rows with a quantity above zero, exactly as typed. There may be none. */
+export function typedRows(values: Record<string, string>): [string, string][] {
   const rows: [string, string][] = [];
   for (const [id, raw] of Object.entries(values)) {
     const text = raw.trim();
@@ -10,6 +10,12 @@ export function filledRows(values: Record<string, string>): [string, string][] {
     if (!/^\d*\.?\d+$/.test(text)) throw new Error(texts().notANumber(text));
     if (Number(text) > 0) rows.push([id, text]);
   }
+  return rows;
+}
+
+/** Like typedRows, but at least one is needed. */
+export function filledRows(values: Record<string, string>): [string, string][] {
+  const rows = typedRows(values);
   if (rows.length === 0) throw new Error(texts().enterQuantity);
   return rows;
 }

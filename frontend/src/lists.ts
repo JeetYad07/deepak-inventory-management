@@ -22,6 +22,14 @@ export function matching<T extends { id: string; name: string }>(
   return rows.filter((row) => row.name.toLowerCase().includes(wanted) || row.id in typed);
 }
 
+/** Two workers may share a name. Their codes then tell them apart. */
+export function labelSameNames<T extends { name: string; worker_code: string }>(workers: T[]): T[] {
+  const key = (w: T) => w.name.trim().toLowerCase();
+  const seen = new Map<string, number>();
+  for (const w of workers) seen.set(key(w), (seen.get(key(w)) ?? 0) + 1);
+  return workers.map((w) => (seen.get(key(w))! > 1 ? { ...w, name: `${w.name} (${w.worker_code})` } : w));
+}
+
 export function readRecent(kind: Kind): string[] {
   try {
     const kept: unknown = JSON.parse(localStorage.getItem(key(kind)) ?? "[]");

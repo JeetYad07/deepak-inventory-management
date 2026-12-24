@@ -22,6 +22,43 @@ export function Field({ label, children }: { label: string; children: ReactNode 
   );
 }
 
+export function TextField(props: { label: string; value: string; onChange: (v: string) => void; maxLength?: number }) {
+  return (
+    <Field label={props.label}>
+      <input
+        type="text"
+        required
+        maxLength={props.maxLength ?? 255}
+        autoComplete="off"
+        value={props.value}
+        onChange={(e) => props.onChange(e.target.value)}
+      />
+    </Field>
+  );
+}
+
+export function SearchField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const t = useText();
+  return (
+    <input
+      type="search"
+      className="search"
+      aria-label={t.work.search}
+      placeholder={t.work.search}
+      autoComplete="off"
+      enterKeyHint="search"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      onKeyDown={(e) => {
+        // Enter closes the keyboard; it must not save the form
+        if (e.key !== "Enter") return;
+        e.preventDefault();
+        e.currentTarget.blur();
+      }}
+    />
+  );
+}
+
 export function LoginNameField(props: {
   label?: string;
   value: string;

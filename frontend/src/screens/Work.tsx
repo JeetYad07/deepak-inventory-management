@@ -5,7 +5,7 @@ import { useLoad, useMasters, useSave } from "../hooks";
 import { useText } from "../language";
 import { addRecent, LONG_LIST, matching, readRecent, recentFirst } from "../lists";
 import type { WorkEntry } from "../types";
-import { Choice, DateField, Line, Loaded, Notice, Picker, QuantityLine, SaveForm, SizePicker } from "../ui";
+import { Choice, DateField, Line, Loaded, Notice, Picker, QuantityLine, SaveForm, SearchField, SizePicker } from "../ui";
 
 export function Work() {
   const { workers, workTypes, sizeKeys } = useMasters();
@@ -73,22 +73,7 @@ export function Work() {
           options={byWorker ? workerRows : operationRows}
         />
         {rows.length > LONG_LIST && (
-          <input
-            type="search"
-            className="search"
-            aria-label={t.work.search}
-            placeholder={t.work.search}
-            autoComplete="off"
-            enterKeyHint="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            onKeyDown={(e) => {
-              // Enter closes the keyboard; it must not save the form
-              if (e.key !== "Enter") return;
-              e.preventDefault();
-              e.currentTarget.blur();
-            }}
-          />
+          <SearchField value={search} onChange={setSearch} />
         )}
         {search && shown.length === 0 && <p className="quiet">{t.work.noMatch}</p>}
         <div className="ruled">
@@ -121,12 +106,14 @@ export function Work() {
 function Entry({ entry, onChanged }: { entry: WorkEntry; onChanged: () => void }) {
   const [quantity, setQuantity] = useState<string | null>(null);
   const { busy, notice, save } = useSave();
+  const { workers } = useMasters();
   const t = useText();
+  const worker = workers.find((w) => w.id === entry.worker_id)?.name ?? entry.worker_name;
   const note = `${entry.work_type_name}, ${t.sizeOf(entry.product_name, entry.size_name)}`;
 
   if (quantity === null)
     return (
-      <Line label={entry.worker_name} note={note}>
+      <Line label={worker} note={note}>
         <span className="figure">
           {formatNumber(entry.quantity)}
           <small>{formatRupees(entry.amount)}</small>
@@ -147,7 +134,7 @@ function Entry({ entry, onChanged }: { entry: WorkEntry; onChanged: () => void }
     });
   return (
     <div>
-      <QuantityLine label={entry.worker_name} note={note} unit={t.pieces} value={quantity} onChange={setQuantity} />
+      <QuantityLine label={worker} note={note} unit={t.pieces} value={quantity} onChange={setQuantity} />
       <Notice notice={notice} />
       <div className="buttons">
         <button type="button" onClick={() => setQuantity(null)}>

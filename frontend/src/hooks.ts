@@ -6,12 +6,17 @@ import type { Component, Product, User, Worker, WorkType } from "./types";
 export type Masters = {
   user: User;
   products: Product[];
+  /** Switched-off ones too, so old records can still name them. */
   components: Component[];
   workers: Worker[];
   workTypes: WorkType[];
 };
 
 export const MastersContext = createContext<Masters | null>(null);
+
+/** Fetches the shared lists again, leaving the open screen as it is. */
+export const ReloadContext = createContext<() => Promise<void>>(async () => {});
+export const useReloadMasters = () => useContext(ReloadContext);
 
 export function useMasters() {
   const masters = useContext(MastersContext);
@@ -31,7 +36,14 @@ export function useMasters() {
     if (!product) throw new Error(t.chooseSize);
     return { product_id: product.id, product_size_id: sizeId };
   };
-  return { ...masters, sizeLabel, componentName, sizeKeys };
+  return {
+    ...masters,
+    components: masters.components.filter((c) => c.is_active),
+    allComponents: masters.components,
+    sizeLabel,
+    componentName,
+    sizeKeys,
+  };
 }
 
 /** Loads a path whenever it changes. A null path loads nothing. */

@@ -310,6 +310,42 @@ button:disabled {
   color: #fff;
 }
 
+.button {
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+}
+
+/* Factory setup */
+a.line {
+  color: inherit;
+  text-decoration: none;
+}
+.back {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin: -1rem 0 -1rem;
+  color: var(--ink);
+}
+.opened {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem 0 1.5rem 0.75rem;
+  border-bottom: 1px solid var(--rule);
+  border-left: 3px solid var(--haldi);
+}
+.line-name .short {
+  color: var(--cloth);
+}
+summary {
+  min-height: 2.75rem;
+  align-content: center;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
 /* Entries, counts and messages */
 .entry {
   display: flex;
