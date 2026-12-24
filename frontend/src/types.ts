@@ -26,6 +26,7 @@ export type Dashboard = {
   workers_worked: number;
   owed: string;
   corrections_waiting: number;
+  setup_unfinished: boolean;
   sizes_without_materials: number;
   work_types_without_rate: number;
   low_materials: {

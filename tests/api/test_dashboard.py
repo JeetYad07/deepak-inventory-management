@@ -79,6 +79,7 @@ def test_an_empty_factory_shows_zeros(factory):
     shown = factory.today()
     assert shown.pop("day") == str(TODAY)
     assert shown.pop("low_materials") == []
+    assert shown.pop("setup_unfinished") is True
     assert {Decimal(str(value)) for value in shown.values()} == {0}
 
 
@@ -126,6 +127,18 @@ def test_setup_gaps_are_counted(factory):
     factory.size()
     factory.add("/work-types", name="Silai")
     assert numbers(factory.today(), "sizes_without_materials", "work_types_without_rate") == [1, 1]
+
+
+def test_setup_is_unfinished_until_every_part_has_something(factory):
+    for step in (
+        lambda: factory.size(),
+        lambda: factory.add("/components", name="Cloth"),
+        lambda: factory.add("/workers", name="Ram"),
+        lambda: factory.work_type("Silai", "2"),
+    ):
+        assert factory.today()["setup_unfinished"] is True
+        step()
+    assert factory.today()["setup_unfinished"] is False
 
 
 def test_only_the_owner_sees_it(client, factory, supervisor_headers):

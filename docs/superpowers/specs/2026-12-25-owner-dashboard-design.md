@@ -17,6 +17,7 @@ The owner should see in ten seconds how the factory is doing and what needs an a
 The dashboard opens first for the owner. A home icon in the header leads back to it from anywhere. Supervisors see neither, still start on Work, and are refused by the server.
 
 1. **Needs attention.** Only lines that need action; each opens the right screen. With none: "Sab theek hai".
+   - a factory setup with a part still empty
    - stock corrections waiting for an answer
    - sizes whose material is running low
    - sizes without materials, and types of work without a normal rate
@@ -35,7 +36,7 @@ Buttons go to the day before and after, never past today.
 - No warning for a size that was not made in those 7 days, has no materials set, or is switched off.
 - The scarcest sizes come first, at most five, then "and N more".
 - "Today" is the phone's date.
-- The page loads again whenever the app is reopened. If that fails, the old figures stay, with a note.
+- The page loads again whenever the app is reopened. If that fails, the old figures stay, with a note and, after midnight, the date they belong to.
 
 ## Not included
 

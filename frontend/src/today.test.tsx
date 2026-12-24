@@ -4,7 +4,7 @@ import { Shell } from "./App";
 import { moveDay } from "./helpers";
 import { setLanguage } from "./language";
 import { allowedPage, parsePage } from "./pages";
-import { DaySwitch, Figures } from "./screens/Today";
+import { DaySwitch, Figures, Shown } from "./screens/Today";
 import type { Dashboard } from "./types";
 
 const nothing = () => {};
@@ -13,7 +13,7 @@ beforeEach(() => setLanguage("hinglish"));
 const quiet: Dashboard = {
   day: "2026-12-25", made: "120.000", accepted: "95.000", rejected: "5.000", to_check: "20.000", made_day_before: "105.000",
   work_amount: "2450.00", workers_worked: 6, owed: "18300.00", corrections_waiting: 0,
-  sizes_without_materials: 0, work_types_without_rate: 0, low_materials: [], more_low: 0,
+  sizes_without_materials: 0, work_types_without_rate: 0, low_materials: [], more_low: 0, setup_unfinished: false,
 };
 const low = {
   product_size_id: "m", product_name: "Kurta", size_name: "M", component_name: "Kapda", pieces_left: 40, days_left: "2.0",
@@ -75,4 +75,17 @@ describe("what needs attention", () => {
 it("shows the day's production, work and what is owed", () => {
   const page = figures();
   for (const figure of [">120<", ">95<", ">5<", ">20<", "105", "₹2,450.00", "₹18,300.00", "6 karigar"]) expect(page).toContain(figure);
+});
+
+it("sends a new factory to its setup instead of saying all is well", () => {
+  const page = figures({ setup_unfinished: true });
+  expect(page).not.toContain("Sab theek hai");
+  expect(links(page)[0]).toBe("#/setup");
+});
+
+it("says so when the figures belong to another day than the one asked for", () => {
+  const shown = (day: string) => html(<Shown data={quiet} day={day} />);
+  expect(shown("2026-12-25")).not.toContain("hisaab dikh raha hai");
+  expect(shown("2026-12-26")).toContain("25 Dec 2026 ka hisaab dikh raha hai");
+  expect(shown("2026-12-26")).toContain(">120<");
 });

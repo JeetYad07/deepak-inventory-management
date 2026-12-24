@@ -47,6 +47,7 @@ class DashboardService:
             corrections_waiting=self.db.scalar(
                 select(func.count(StockAdjustment.id)).where(StockAdjustment.status == AdjustmentStatus.PENDING)
             ),
+            setup_unfinished=not all((setup.workers, setup.materials, setup.products, setup.work_types)),
             sizes_without_materials=len(setup.sizes_without_materials),
             work_types_without_rate=len(setup.work_types_without_rate),
             low_materials=low[:MOST_LISTED],

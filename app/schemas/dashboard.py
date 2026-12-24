@@ -27,6 +27,7 @@ class Dashboard(BaseModel):
     # As of now, whichever day is chosen
     owed: Decimal
     corrections_waiting: int
+    setup_unfinished: bool  # no workers, materials, products or types of work yet
     sizes_without_materials: int
     work_types_without_rate: int
     low_materials: List[LowMaterial]
