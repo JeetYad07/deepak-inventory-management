@@ -84,11 +84,11 @@ export function App() {
     setSaved(null);
   }, []);
 
-  /** Signing out on purpose. The next person starts on their own first page. */
-  const leave = () => {
+  /** Everyone starts on their own first page, not where the last session ended. */
+  const signIn = () => {
     history.replaceState(null, "", location.pathname);
     setRoute({});
-    signOut();
+    setSignedIn(true);
   };
 
   const load = useCallback(() => {
@@ -128,7 +128,7 @@ export function App() {
     return () => window.removeEventListener("hashchange", follow);
   }, []);
 
-  if (!signedIn) return <Login onSignedIn={() => setSignedIn(true)} />;
+  if (!signedIn) return <Login onSignedIn={signIn} />;
   if (!masters)
     return (
       <main className="page">
@@ -160,7 +160,7 @@ export function App() {
             {page === "production" && <Production />}
             {page === "stock" && <Stock key={route.section} section={route.section} />}
             {page === "wages" && <Wages />}
-            {page === "account" && <Account onSignOut={leave} />}
+            {page === "account" && <Account onSignOut={signOut} />}
             {page === "setup" && <Setup key={route.section} section={route.section} />}
           </Shell>
           <SavedPanel message={saved} onClose={closeSaved} />
