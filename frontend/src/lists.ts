@@ -30,6 +30,23 @@ export function labelSameNames<T extends { name: string; worker_code: string }>(
   return workers.map((w) => (seen.get(key(w))! > 1 ? { ...w, name: `${w.name} (${w.worker_code})` } : w));
 }
 
+type Named = { id: string; name: string };
+
+/** Adds people who left the factory but still hold material, so it can be taken back. */
+export function withLeavers(
+  workers: Named[],
+  held: { worker_id: string; worker_name: string; outstanding_quantity: string }[],
+  label: (name: string) => string,
+): Named[] {
+  const known = new Set(workers.map((w) => w.id));
+  const leavers = new Map(
+    held
+      .filter((h) => !known.has(h.worker_id) && Number(h.outstanding_quantity) > 0)
+      .map((h) => [h.worker_id, { id: h.worker_id, name: label(h.worker_name) }]),
+  );
+  return [...workers, ...leavers.values()];
+}
+
 export function readRecent(kind: Kind): string[] {
   try {
     const kept: unknown = JSON.parse(localStorage.getItem(key(kind)) ?? "[]");

@@ -3,6 +3,7 @@ import { api } from "../api";
 import { allUsed, checkHeld, filledRows, formatDate, formatNumber, groupBy, localDate, round3 } from "../helpers";
 import { useLoad, useMasters, useSave } from "../hooks";
 import { useText } from "../language";
+import { withLeavers } from "../lists";
 import type { HeldItem, RecipeItem, SegregationBatch, Stock } from "../types";
 import { Choice, DateField, Field, Line, Loaded, Picker, QuantityLine, SaveForm, SizePicker } from "../ui";
 
@@ -108,6 +109,7 @@ function TakeBack() {
   const t = useText();
   const [workerId, setWorkerId] = useState("");
   const held = useLoad<{ items: HeldItem[] }>(workerId ? `/workers/${workerId}/material-balance` : null);
+  const allHeld = useLoad<Parameters<typeof withLeavers>[1]>("/reports/worker-held-stock");
   const groups = held.data && groupBy(held.data.items, (i) => i.material_issue_id);
 
   return (
@@ -115,7 +117,7 @@ function TakeBack() {
       <Picker
         label={t.worker}
         value={workerId}
-        options={workers}
+        options={withLeavers(workers, allHeld.data ?? [], t.material.hasLeft)}
         onChange={setWorkerId}
       />
       {workerId && (

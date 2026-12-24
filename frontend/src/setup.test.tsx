@@ -2,7 +2,7 @@ import { renderToStaticMarkup as html } from "react-dom/server";
 import { beforeEach, describe, expect, it } from "vitest";
 import { MastersContext, type Masters } from "./hooks";
 import { setLanguage } from "./language";
-import { labelSameNames } from "./lists";
+import { labelSameNames, withLeavers } from "./lists";
 import { allowedPage, parsePage } from "./pages";
 import { Account } from "./screens/Account";
 import { MaterialForm } from "./screens/setup/Materials";
@@ -39,6 +39,17 @@ it("tells workers with the same name apart by their codes", () => {
   const worker = (id: string, name: string) => ({ id, name, worker_code: `W-${id}` });
   const names = labelSameNames([worker("001", "Ram"), worker("002", "Shyam"), worker("007", "ram")]).map((w) => w.name);
   expect(names).toEqual(["Ram (W-001)", "Shyam", "ram (W-007)"]);
+});
+
+it("still offers workers who left with material, once each", () => {
+  const ram = { id: "1", name: "Ram" };
+  const held = [
+    { worker_id: "1", worker_name: "Ram", outstanding_quantity: "5" },
+    { worker_id: "2", worker_name: "Mohan", outstanding_quantity: "3" },
+    { worker_id: "2", worker_name: "Mohan", outstanding_quantity: "1" },
+    { worker_id: "3", worker_name: "Done", outstanding_quantity: "0" },
+  ];
+  expect(withLeavers([ram], held, (name) => `${name} (gone)`)).toEqual([ram, { id: "2", name: "Mohan (gone)" }]);
 });
 
 describe("the way in", () => {
