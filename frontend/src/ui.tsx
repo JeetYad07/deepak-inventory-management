@@ -1,4 +1,4 @@
-import { useEffect, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useMasters, type useSave } from "./hooks";
 import { Tick } from "./icons";
 import { setLanguage, useLanguage, useText } from "./language";
@@ -19,6 +19,62 @@ export function Field({ label, children }: { label: string; children: ReactNode 
       <span>{label}</span>
       {children}
     </label>
+  );
+}
+
+export function LoginNameField(props: {
+  label?: string;
+  value: string;
+  onChange: (v: string) => void;
+  autoComplete?: string;
+}) {
+  const t = useText();
+  return (
+    <Field label={props.label ?? t.account.loginName}>
+      <input
+        type="text"
+        required
+        autoComplete={props.autoComplete ?? "username"}
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        value={props.value}
+        onChange={(e) => props.onChange(e.target.value)}
+      />
+    </Field>
+  );
+}
+
+export function PasswordField(props: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  autoComplete: "current-password" | "new-password";
+  /** Opens the number keypad, for a PIN. */
+  keypad?: boolean;
+  optional?: boolean;
+}) {
+  const [shown, setShown] = useState(false);
+  const t = useText();
+  return (
+    <div className="password">
+      <Field label={props.label}>
+        <input
+          type={shown ? "text" : "password"}
+          inputMode={props.keypad ? "numeric" : undefined}
+          required={!props.optional}
+          autoComplete={props.autoComplete}
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          value={props.value}
+          onChange={(e) => props.onChange(e.target.value)}
+        />
+      </Field>
+      <button type="button" className="link" aria-pressed={shown} onClick={() => setShown(!shown)}>
+        {shown ? t.account.hide : t.account.show}
+      </button>
+    </div>
   );
 }
 

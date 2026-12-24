@@ -11,7 +11,61 @@ type Rule = {
 const MOVEMENT: Record<string, string> = { CONSUMPTION: "Laga", RETURN: "Wapas", SCRAP: "Kharab" };
 
 export const RULES: Rule[] = [
-  { match: /^email: /, say: () => "Email sahi nahi hai." },
+  {
+    source: "Too many wrong passwords. Try again in ",
+    match: /^Too many wrong passwords\. Try again in (\d+) minute/,
+    say: (minutes) => `Password bahut baar galat dala. ${minutes} minute baad phir se karo.`,
+  },
+  {
+    source: "Current password is wrong.",
+    match: /^Current password is wrong/,
+    say: () => "Purana password galat hai.",
+  },
+  {
+    source: "The new password must be different from the current one.",
+    match: /^The new password must be different/,
+    say: () => "Naya password purane se alag rakho.",
+  },
+  {
+    source: "This password is a published example.",
+    match: /This password is a published example/,
+    say: () => "Yeh password sabko pata hai. Doosra rakho.",
+  },
+  {
+    source: "Password cannot be longer than 72 bytes.",
+    match: /Password cannot be longer than/,
+    say: () => "Password bahut lamba hai.",
+  },
+  {
+    source: "A PIN needs exactly 6 digits.",
+    match: /^A PIN needs exactly 6 digits/,
+    say: () => "PIN poore 6 number ka rakho.",
+  },
+  {
+    source: "This PIN is too easy to guess.",
+    match: /^This PIN is too easy to guess/,
+    say: () => "Yeh PIN bahut aasan hai. Doosra rakho.",
+  },
+  {
+    source: "Use a 6-digit PIN, or a password of at least 8 characters.",
+    match: /^Use a 6-digit PIN/,
+    say: () => "6 number ka PIN rakho, ya kam se kam 8 akshar ka password.",
+  },
+  {
+    source: "An owner's password needs at least 8 characters",
+    match: /^An owner's password needs/,
+    say: () => "Malik ka password kam se kam 8 akshar ka rakho. Sirf number nahi chalega.",
+  },
+  {
+    source: "A login name needs 2 to 30 letters or digits",
+    match: /A login name needs 2 to 30/,
+    say: () => "Login naam mein sirf English akshar ya number likho, bina space ke. Kam se kam 2.",
+  },
+  {
+    source: "This login name is already taken.",
+    match: /^This login name is already taken/,
+    say: () => "Yeh login naam kisi aur ka hai. Doosra rakho.",
+  },
   {
     source: "A database error occurred while processing the request.",
     match: /^A database error occurred/,
@@ -20,7 +74,7 @@ export const RULES: Rule[] = [
   {
     source: "Incorrect email or password",
     match: /^Incorrect email or password/,
-    say: () => "Email ya password galat hai.",
+    say: () => "Login naam ya password galat hai.",
   },
   {
     source: "Could not validate credentials",

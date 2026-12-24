@@ -1,5 +1,6 @@
-from typing import Annotated
-from fastapi import APIRouter, Depends, HTTPException, status
+import uuid
+from typing import Annotated, List
+from fastapi import APIRouter, Depends
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 
@@ -7,7 +8,14 @@ from app.core.dependencies import get_current_active_user, require_owner
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.token import LoginRequest, Token
-from app.schemas.user import UserCreate, UserResponse
+from app.schemas.user import (
+    PasswordChange,
+    SupervisorCreate,
+    SupervisorUpdate,
+    UserCreate,
+    UsernameChange,
+    UserResponse,
+)
 from app.services.auth_service import AuthService
 
 router = APIRouter()
@@ -51,3 +59,50 @@ def register_user(
     auth_service = AuthService(db)
     created_user = auth_service.create_user(user_in)
     return UserResponse.model_validate(created_user)
+
+
+@router.post("/change-password", response_model=Token, summary="Change your own password")
+def change_password(
+    data: PasswordChange,
+    current_user: Annotated[User, Depends(get_current_active_user)],
+    db: Annotated[Session, Depends(get_db)]
+) -> Token:
+    """Signs out every other phone. The returned token keeps this one signed in."""
+    return AuthService(db).change_password(current_user, data.current_password, data.new_password)
+
+
+@router.get("/supervisors", response_model=List[UserResponse], summary="List supervisors (Owner only)")
+def list_supervisors(
+    current_user: Annotated[User, Depends(require_owner)],
+    db: Annotated[Session, Depends(get_db)]
+) -> List[UserResponse]:
+    return [UserResponse.model_validate(user) for user in AuthService(db).list_supervisors()]
+
+
+@router.post("/supervisors", response_model=UserResponse, summary="Add a supervisor (Owner only)")
+def add_supervisor(
+    data: SupervisorCreate,
+    current_user: Annotated[User, Depends(require_owner)],
+    db: Annotated[Session, Depends(get_db)]
+) -> UserResponse:
+    return UserResponse.model_validate(AuthService(db).add_supervisor(data))
+
+
+@router.put("/supervisors/{user_id}", response_model=UserResponse, summary="Change a supervisor's login (Owner only)")
+def update_supervisor(
+    user_id: uuid.UUID,
+    data: SupervisorUpdate,
+    current_user: Annotated[User, Depends(require_owner)],
+    db: Annotated[Session, Depends(get_db)]
+) -> UserResponse:
+    """A new PIN or password signs the supervisor out of every phone. A new login name does not."""
+    return UserResponse.model_validate(AuthService(db).update_supervisor(user_id, data))
+
+
+@router.put("/me/username", response_model=UserResponse, summary="Choose your own login name (Owner only)")
+def set_my_username(
+    data: UsernameChange,
+    current_user: Annotated[User, Depends(require_owner)],
+    db: Annotated[Session, Depends(get_db)]
+) -> UserResponse:
+    return UserResponse.model_validate(AuthService(db).set_username(current_user, data.username))

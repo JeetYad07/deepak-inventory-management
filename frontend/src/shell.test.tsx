@@ -1,19 +1,21 @@
 import { renderToStaticMarkup as html } from "react-dom/server";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Shell } from "./App";
 import { setLanguage } from "./language";
+import { MastersContext, type Masters } from "./hooks";
+import { Account } from "./screens/Account";
 import { Login } from "./screens/Login";
 import { MaterialResult } from "./screens/Production";
-import { LanguageSwitch, SavedPanel } from "./ui";
+import { LanguageSwitch, PasswordField, SavedPanel } from "./ui";
 
 const nothing = () => {};
 beforeEach(() => setLanguage("hinglish"));
 
 describe("the frame around every screen", () => {
-  const shell = () => html(<Shell tab="work" userName="Ram" onSignOut={nothing}>page</Shell>);
+  const shell = () => html(<Shell page="work" userName="Ram">page</Shell>);
 
   it("has an icon and a word on each of the five tabs", () => {
-    const links = shell().match(/<a .*?<\/a>/g)!;
+    const links = shell().match(/<nav.*<\/nav>/)![0].match(/<a .*?<\/a>/g)!;
     expect(links).toHaveLength(5);
     ["Kaam", "Maal", "Production", "Stock", "Paisa"].forEach((word, i) => {
       expect(links[i]).toMatch(/<svg [^>]*aria-hidden="true"/);
@@ -26,7 +28,7 @@ describe("the frame around every screen", () => {
   it("follows the language", () => {
     setLanguage("en");
     expect(shell()).toContain("Wages");
-    expect(shell()).toContain("Sign out");
+    expect(shell()).toContain('aria-label="Account"');
   });
 });
 
@@ -38,6 +40,23 @@ describe("signing in", () => {
     setLanguage("en");
     expect(login()).toContain("Sign in");
     expect(login()).toContain("Hinglish");
+  });
+});
+
+describe("the keyboard for signing in", () => {
+  const login = () => html(<Login onSignedIn={nothing} />);
+  it("is the number keypad, with a way to get letters", () => {
+    expect(login()).toMatch(/type="password"[^>]*inputMode="numeric"/i);
+    expect(login()).toContain("ABC keyboard");
+  });
+  it("is the one used last time", () => {
+    vi.stubGlobal("localStorage", { getItem: (key: string) => (key.endsWith("keyboard") ? "letters" : null) });
+    expect(login()).not.toMatch(/inputMode="numeric"/i);
+    expect(login()).toContain("123 keyboard");
+    vi.unstubAllGlobals();
+  });
+  it("accepts a short name, without capitals", () => {
+    expect(login()).toMatch(/<input type="text"[^>]*autoCapitalize="none"/i);
   });
 });
 
@@ -76,4 +95,32 @@ describe("the material check answer", () => {
     expect(answer).toContain("notice ok");
     expect(answer).toContain("Poora hai");
   });
+});
+
+describe("the account page", () => {
+  const page = (role: "OWNER" | "SUPERVISOR") => {
+    const masters: Masters = {
+      user: { full_name: "Ram Kumar", username: "ram", email: null, role }, products: [], components: [], workers: [], workTypes: [],
+    };
+    return html(<MastersContext.Provider value={masters}><Account onSignOut={nothing} /></MastersContext.Provider>);
+  };
+  it("lets everyone change their password and sign out", () => {
+    expect(page("SUPERVISOR")).toContain("Password badlo");
+    expect(page("SUPERVISOR")).toContain("Bahar");
+  });
+  it("lets only owners manage logins", () => {
+    for (const heading of ["Supervisor ka login", "Mera login naam"]) {
+      expect(page("OWNER")).toContain(heading);
+      expect(page("SUPERVISOR")).not.toContain(heading);
+    }
+  });
+  it("tells the phone whose password it is saving", () => {
+    expect(page("SUPERVISOR")).toMatch(/autoComplete="username"[^>]*value="ram"/i);
+  });
+});
+
+it("hides a password until asked, with a button that cannot send the form", () => {
+  const field = html(<PasswordField label="Password" value="x" onChange={nothing} autoComplete="current-password" />);
+  expect(field).toContain('type="password"');
+  expect(field).toMatch(/<button type="button"[^>]*aria-pressed="false"[^>]*>Dikhao</);
 });

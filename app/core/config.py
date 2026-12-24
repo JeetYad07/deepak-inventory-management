@@ -18,6 +18,10 @@ class Settings(BaseSettings):
     SECRET_KEY: str = "supersecret_manufacturing_dev_jwt_key_9876543210"
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 8
+    # Supervisors enter data all day on one phone, so they stay signed in longer
+    SUPERVISOR_SIGN_IN_DAYS: int = 30
+    MAX_WRONG_PASSWORDS: int = 5
+    WRONG_PASSWORD_WAIT_MINUTES: int = 15
 
     ENVIRONMENT: str = "development"
     DEBUG: bool = True

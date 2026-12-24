@@ -2,11 +2,30 @@ import { useState } from "react";
 import { api, saveToken } from "../api";
 import { useSave } from "../hooks";
 import { useText } from "../language";
-import { Field, LanguageSwitch, SaveForm } from "../ui";
+import { LanguageSwitch, LoginNameField, PasswordField, SaveForm } from "../ui";
+
+const KEYBOARD_KEY = "factory-register-keyboard";
+
+function usedLetters(): boolean {
+  try {
+    return localStorage.getItem(KEYBOARD_KEY) === "letters";
+  } catch {
+    return false;
+  }
+}
+
+function rememberKeyboard(letters: boolean) {
+  try {
+    localStorage.setItem(KEYBOARD_KEY, letters ? "letters" : "numbers");
+  } catch {
+    // The keypad then opens first every time
+  }
+}
 
 export function Login({ onSignedIn }: { onSignedIn: () => void }) {
-  const [email, setEmail] = useState("");
+  const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
+  const [letters, setLetters] = useState(usedLetters);
   const saving = useSave();
   const t = useText();
 
@@ -17,24 +36,27 @@ export function Login({ onSignedIn }: { onSignedIn: () => void }) {
         saving={saving}
         button={t.signIn}
         onSave={async () => {
-          const { access_token } = await api<{ access_token: string }>("POST", "/auth/login", { email, password });
+          // The server calls this field email, but takes a login name too
+          const { access_token } = await api<{ access_token: string }>("POST", "/auth/login", { email: login, password });
           saveToken(access_token);
+          rememberKeyboard(letters);
           onSignedIn();
           return null;
         }}
       >
-        <Field label={t.email}>
-          <input type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />
-        </Field>
-        <Field label={t.password}>
-          <input
-            type="password"
-            required
-            autoComplete="current-password"
+        <LoginNameField label={t.account.loginOrEmail} value={login} onChange={setLogin} />
+        <div>
+          <PasswordField
+            label={t.password}
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={setPassword}
+            autoComplete="current-password"
+            keypad={!letters}
           />
-        </Field>
+          <button type="button" className="link" onClick={() => setLetters(!letters)}>
+            {letters ? t.account.numbers : t.account.letters}
+          </button>
+        </div>
       </SaveForm>
       <LanguageSwitch />
     </div>

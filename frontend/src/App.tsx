@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { api, clearToken, hasToken, setSignedOutHandler } from "./api";
 import { MastersContext, SavedContext, type Masters } from "./hooks";
-import { TabIcon, type Tab } from "./icons";
+import { PersonIcon, TabIcon, type Tab } from "./icons";
 import { useText } from "./language";
+import { Account } from "./screens/Account";
 import { Login } from "./screens/Login";
 import { Material } from "./screens/Material";
 import { Production } from "./screens/Production";
@@ -13,8 +14,11 @@ import { LanguageSwitch, SavedPanel } from "./ui";
 
 const TABS = { work: Work, material: Material, production: Production, stock: Stock, wages: Wages };
 
-const tabFromAddress = (): Tab => {
+type Page = Tab | "account";
+
+const pageFromAddress = (): Page => {
   const name = location.hash.replace("#/", "");
+  if (name === "account") return name;
   return name in TABS ? (name as Tab) : "work";
 };
 
@@ -30,21 +34,26 @@ async function loadMasters(): Promise<Masters> {
 }
 
 /** The header and menu around every screen. */
-export function Shell(props: { tab: Tab; userName: string; onSignOut: () => void; children: ReactNode }) {
+export function Shell(props: { page: Page; userName: string; children: ReactNode }) {
   const t = useText();
   return (
     <>
       <header className="cover">
         <strong>Factory register</strong>
-        <span className="user">{props.userName}</span>
         <LanguageSwitch />
-        <button type="button" onClick={props.onSignOut}>
-          {t.signOut}
-        </button>
+        <a
+          className="account"
+          href="#/account"
+          aria-label={t.account.title}
+          aria-current={props.page === "account" ? "page" : undefined}
+        >
+          <span className="user">{props.userName}</span>
+          <PersonIcon />
+        </a>
       </header>
       <nav aria-label={t.menu}>
         {(Object.keys(TABS) as Tab[]).map((id) => (
-          <a key={id} href={`#/${id}`} aria-current={id === props.tab ? "page" : undefined}>
+          <a key={id} href={`#/${id}`} aria-current={id === props.page ? "page" : undefined}>
             <TabIcon tab={id} />
             {t.tabs[id]}
           </a>
@@ -60,7 +69,7 @@ export function App() {
   const [signedIn, setSignedIn] = useState(hasToken);
   const [masters, setMasters] = useState<Masters | null>(null);
   const [error, setError] = useState("");
-  const [tab, setTab] = useState(tabFromAddress);
+  const [page, setPage] = useState(pageFromAddress);
   const [saved, setSaved] = useState<string | null>(null);
   const closeSaved = useCallback(() => setSaved(null), []);
 
@@ -82,7 +91,7 @@ export function App() {
   }, [signedIn, load]);
   useEffect(() => {
     const follow = () => {
-      setTab(tabFromAddress());
+      setPage(pageFromAddress());
       window.scrollTo(0, 0);
     };
     window.addEventListener("hashchange", follow);
@@ -109,12 +118,12 @@ export function App() {
       </main>
     );
 
-  const Screen = TABS[tab];
+  const Screen = page === "account" ? null : TABS[page];
   return (
     <MastersContext.Provider value={masters}>
       <SavedContext.Provider value={setSaved}>
-        <Shell tab={tab} userName={masters.user.full_name} onSignOut={signOut}>
-          <Screen />
+        <Shell page={page} userName={masters.user.full_name}>
+          {Screen ? <Screen /> : <Account onSignOut={signOut} />}
         </Shell>
         <SavedPanel message={saved} onClose={closeSaved} />
       </SavedContext.Provider>
