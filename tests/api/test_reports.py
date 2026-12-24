@@ -34,7 +34,7 @@ def setup_reporting_data(client: TestClient, owner_headers: dict, supervisor_hea
     client.post(
         "/api/v1/work-rates",
         headers=owner_headers,
-        json={"work_type_id": wt["id"], "rate": "5.00"},
+        json={"work_type_id": wt["id"], "rate": "5.00", "effective_from": "2026-01-01"},
     )
 
     # 1. Stock & Issue: 200 segregated, 50 issued to worker

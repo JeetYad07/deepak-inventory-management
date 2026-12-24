@@ -107,6 +107,7 @@ def init_db(db: Session) -> None:
     wt_repo = WorkTypeRepository(db)
     from app.models.daily_work import WorkRate
     from app.repositories.daily_work import WorkRateRepository
+    from datetime import date
     from decimal import Decimal
 
     rate_repo = WorkRateRepository(db)
@@ -127,7 +128,7 @@ def init_db(db: Session) -> None:
             wt = wt_repo.create(wt)
             logger.info(f"Created initial work type: {name}")
 
-        existing_rate = rate_repo.get_applicable_rate(wt.id)
+        existing_rate = rate_repo.get_applicable_rate(wt.id, on_date=date.today())
         if existing_rate is None:
             new_rate = WorkRate(
                 work_type_id=wt.id,

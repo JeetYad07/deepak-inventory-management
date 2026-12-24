@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime, timezone
 from decimal import Decimal
 from typing import List, Optional
 from fastapi import HTTPException, status
@@ -62,12 +63,19 @@ class ProductionService:
         data: QualityCheckCreate,
         inspector_id: uuid.UUID
     ) -> ProductionBatchResponse:
-        batch = self.prod_repo.get_with_quality(batch_id)
+        # Locked so that simultaneous checks see each other's quantities
+        batch = self.prod_repo.get_for_update(batch_id)
         if not batch:
             raise HTTPException(status_code=404, detail="Production batch not found.")
 
+        # Accepted and rejected pieces add up over all checks. Pending and rework pieces
+        # are still open, so only the figures of the newest check count.
+        already_settled = sum(
+            (q.accepted_quantity + q.rejected_quantity for q in batch.quality_records), Decimal("0")
+        )
         sum_quantities = (
-            data.accepted_quantity
+            already_settled
+            + data.accepted_quantity
             + data.rejected_quantity
             + data.pending_inspection_quantity
             + data.rework_quantity
@@ -76,7 +84,8 @@ class ProductionService:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=(
-                    f"Quality quantities total ({sum_quantities}) exceeds "
+                    f"Quality quantities total ({sum_quantities}, including {already_settled} "
+                    f"accepted or rejected in earlier checks) exceeds "
                     f"total produced quantity ({batch.total_produced_quantity})."
                 )
             )
@@ -90,6 +99,7 @@ class ProductionService:
             pending_inspection_quantity=data.pending_inspection_quantity,
             rework_quantity=data.rework_quantity,
             remarks=data.remarks,
+            created_at=datetime.now(timezone.utc),  # precise, as it decides which check is newest
         )
         self.db.add(qc)
 
@@ -131,6 +141,11 @@ class ProductionService:
             pb = self.db.get(ProductionBatch, data.production_batch_id)
             if not pb:
                 raise HTTPException(status_code=404, detail="Production batch not found.")
+            if (pb.product_id, pb.product_size_id) != (data.product_id, data.product_size_id):
+                raise HTTPException(
+                    status_code=400,
+                    detail="Production batch is for a different product or size."
+                )
 
         # Total packed weight calculation / validation
         calculated_weight = Decimal(data.number_of_bags) * data.weight_per_bag_kg

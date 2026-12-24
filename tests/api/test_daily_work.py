@@ -32,17 +32,17 @@ def setup_daily_work_master_data(client: TestClient, owner_headers: dict):
     r_fit = client.post(
         "/api/v1/work-rates",
         headers=owner_headers,
-        json={"work_type_id": wt_fitting["id"], "rate": "2.50"},
+        json={"work_type_id": wt_fitting["id"], "rate": "2.50", "effective_from": "2026-01-01"},
     ).json()
     r_goli = client.post(
         "/api/v1/work-rates",
         headers=owner_headers,
-        json={"work_type_id": wt_goli["id"], "rate": "1.00"},
+        json={"work_type_id": wt_goli["id"], "rate": "1.00", "effective_from": "2026-01-01"},
     ).json()
     r_bolt = client.post(
         "/api/v1/work-rates",
         headers=owner_headers,
-        json={"work_type_id": wt_bolt["id"], "rate": "1.50"},
+        json={"work_type_id": wt_bolt["id"], "rate": "1.50", "effective_from": "2026-01-01"},
     ).json()
 
     return {

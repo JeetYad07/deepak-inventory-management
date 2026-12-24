@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 from typing import Optional
-from pydantic import BaseModel, ConfigDict, EmailStr
+from pydantic import BaseModel, ConfigDict, EmailStr, field_validator
 
 from app.models.user import UserRole
 
@@ -18,6 +18,13 @@ class UserCreate(BaseModel):
     full_name: str
     password: str
     role: UserRole = UserRole.SUPERVISOR
+
+    @field_validator("password")
+    @classmethod
+    def password_fits_bcrypt(cls, value: str) -> str:
+        if len(value.encode("utf-8")) > 72:
+            raise ValueError("Password cannot be longer than 72 bytes.")
+        return value
 
 
 class UserUpdate(BaseModel):

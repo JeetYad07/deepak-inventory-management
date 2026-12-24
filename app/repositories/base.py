@@ -15,6 +15,10 @@ class BaseRepository(Generic[ModelType]):
     def get(self, id: uuid.UUID) -> Optional[ModelType]:
         return self.db.get(self.model, id)
 
+    def get_for_update(self, id: uuid.UUID) -> Optional[ModelType]:
+        """Lock the row until the transaction ends and load its current values."""
+        return self.db.get(self.model, id, with_for_update=True, populate_existing=True)
+
     def get_all(self, skip: int = 0, limit: int = 100) -> List[ModelType]:
         stmt = select(self.model).offset(skip).limit(limit)
         return list(self.db.scalars(stmt).all())

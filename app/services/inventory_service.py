@@ -53,6 +53,16 @@ class InventoryService:
         self.issue_repo = MaterialIssueRepository(db)
         self.adjustment_repo = StockAdjustmentRepository(db)
 
+    @staticmethod
+    def _resolve_unit(requested: Optional[str], expected: str, name: str) -> str:
+        """Quantities are never converted, so a unit other than the stocked one is refused."""
+        if requested is not None and requested.strip().upper() != expected.upper():
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Unit '{requested}' does not match the unit '{expected}' used for '{name}'."
+            )
+        return expected.upper()
+
     # =========================================================================
     # Machine Processing
     # =========================================================================
@@ -174,7 +184,7 @@ class InventoryService:
                 product_size_id=item_in.product_size_id,
                 component_id=item_in.component_id,
                 quantity=item_in.quantity,
-                unit=item_in.unit.upper(),
+                unit=self._resolve_unit(item_in.unit, comp.default_unit, comp.name),
                 remarks=item_in.remarks,
             )
             self.db.add(item)
@@ -183,7 +193,8 @@ class InventoryService:
         return self.segregation_repo.get_with_items(batch.id)
 
     def confirm_segregation_batch(self, batch_id: uuid.UUID, user_id: uuid.UUID) -> SegregationBatch:
-        batch = self.segregation_repo.get_with_items(batch_id)
+        # Locked so that simultaneous confirmations cannot post the stock twice
+        batch = self.segregation_repo.get_for_update(batch_id)
         if not batch:
             raise HTTPException(status_code=404, detail="Segregation batch not found.")
 
@@ -198,8 +209,8 @@ class InventoryService:
         batch.confirmed_at = datetime.now(timezone.utc)
         batch.confirmed_by_id = user_id
 
-        # Atomic inventory updates
-        for item in batch.items:
+        # Atomic inventory updates, locking stock rows in a fixed order to avoid deadlocks
+        for item in sorted(batch.items, key=lambda i: (i.product_size_id, i.component_id)):
             stock = self.stock_repo.get_or_create_stock(
                 product_id=item.product_id,
                 product_size_id=item.product_size_id,
@@ -207,6 +218,7 @@ class InventoryService:
                 unit=item.unit,
                 for_update=True,
             )
+            self._resolve_unit(item.unit, stock.unit, f"stock for batch {batch.batch_number}")
             stock.quantity += item.quantity
             self.stock_repo.record_stock_transaction(
                 transaction_type=StockTransactionType.SEGREGATION_OUTPUT,
@@ -270,7 +282,8 @@ class InventoryService:
         self.db.add(issue)
         self.db.flush()
 
-        for item_in in data.items:
+        # Stock rows are locked in a fixed order to avoid deadlocks
+        for item_in in sorted(data.items, key=lambda i: i.component_id):
             comp = self.db.get(Component, item_in.component_id)
             if not comp:
                 raise HTTPException(status_code=404, detail=f"Component {item_in.component_id} not found.")
@@ -281,9 +294,10 @@ class InventoryService:
                 product_id=data.product_id,
                 product_size_id=data.product_size_id,
                 component_id=item_in.component_id,
-                unit=item_in.unit,
+                unit=comp.default_unit,
                 for_update=True,
             )
+            unit = self._resolve_unit(item_in.unit, stock.unit, comp_name)
 
             if stock.quantity < item_in.quantity_issued:
                 raise HTTPException(
@@ -302,7 +316,7 @@ class InventoryService:
                 quantity_returned=Decimal("0.000"),
                 quantity_consumed=Decimal("0.000"),
                 quantity_scrapped=Decimal("0.000"),
-                unit=item_in.unit.upper(),
+                unit=unit,
             )
             self.db.add(issue_item)
 
@@ -314,7 +328,7 @@ class InventoryService:
                 component_id=item_in.component_id,
                 quantity_delta=-item_in.quantity_issued,
                 balance_after=stock.quantity,
-                unit=item_in.unit.upper(),
+                unit=unit,
                 reference_type="MATERIAL_ISSUE",
                 reference_id=issue.id,
                 created_by_id=supervisor_id,
@@ -330,7 +344,8 @@ class InventoryService:
         data: MaterialReturnCreate,
         supervisor_id: uuid.UUID
     ) -> MaterialReturn:
-        issue = self.issue_repo.get_with_items(issue_id)
+        # Locked so that simultaneous returns see each other's quantities
+        issue = self.issue_repo.get_for_update(issue_id)
         if not issue:
             raise HTTPException(status_code=404, detail="Material issue not found.")
 
@@ -354,14 +369,20 @@ class InventoryService:
         self.db.add(ret_batch)
         self.db.flush()
 
+        issue_items = {item.id: item for item in issue.items}
         for ret_item_in in data.items:
-            issue_item = self.issue_repo.get_issue_item(ret_item_in.material_issue_item_id, for_update=True)
-            if not issue_item or issue_item.material_issue_id != issue.id:
+            if ret_item_in.material_issue_item_id not in issue_items:
                 raise HTTPException(
                     status_code=404,
                     detail=f"Issue item {ret_item_in.material_issue_item_id} not found in this issue."
                 )
 
+        # Stock rows are locked in a fixed order to avoid deadlocks
+        for ret_item_in in sorted(
+            data.items, key=lambda i: issue_items[i.material_issue_item_id].component_id
+        ):
+            issue_item = issue_items[ret_item_in.material_issue_item_id]
+            unit = self._resolve_unit(ret_item_in.unit, issue_item.unit, f"issue {issue.issue_number}")
             outstanding = issue_item.outstanding_quantity
             if ret_item_in.quantity > outstanding:
                 raise HTTPException(
@@ -404,7 +425,7 @@ class InventoryService:
                 material_issue_item_id=issue_item.id,
                 movement_type=ret_item_in.movement_type,
                 quantity=ret_item_in.quantity,
-                unit=ret_item_in.unit.upper(),
+                unit=unit,
                 remarks=ret_item_in.remarks,
             )
             self.db.add(ret_item)
@@ -516,7 +537,7 @@ class InventoryService:
         return self.adjustment_repo.create(adj)
 
     def approve_stock_adjustment(self, adjustment_id: uuid.UUID, current_user: User) -> StockAdjustment:
-        adj = self.adjustment_repo.get(adjustment_id)
+        adj = self.adjustment_repo.get_for_update(adjustment_id)
         if not adj:
             raise HTTPException(status_code=404, detail="Stock adjustment not found.")
 
@@ -545,6 +566,7 @@ class InventoryService:
             product_id=adj.product_id,
             product_size_id=adj.product_size_id,
             component_id=adj.component_id,
+            unit=self.db.get(Component, adj.component_id).default_unit,
             for_update=True,
         )
 
@@ -584,7 +606,7 @@ class InventoryService:
         current_user: User,
         rejection_reason: Optional[str] = None
     ) -> StockAdjustment:
-        adj = self.adjustment_repo.get(adjustment_id)
+        adj = self.adjustment_repo.get_for_update(adjustment_id)
         if not adj:
             raise HTTPException(status_code=404, detail="Stock adjustment not found.")
 

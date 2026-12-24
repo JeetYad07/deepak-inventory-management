@@ -12,7 +12,7 @@ class WorkRateBase(BaseModel):
     work_type_id: uuid.UUID
     product_id: Optional[uuid.UUID] = None
     product_size_id: Optional[uuid.UUID] = None
-    rate: Decimal = Field(..., gt=0)
+    rate: Decimal = Field(..., gt=0, max_digits=12, decimal_places=4)
     effective_from: date = Field(default_factory=date.today)
     is_active: bool = True
 
@@ -22,7 +22,7 @@ class WorkRateCreate(WorkRateBase):
 
 
 class WorkRateUpdate(BaseModel):
-    rate: Optional[Decimal] = Field(None, gt=0)
+    rate: Optional[Decimal] = Field(None, gt=0, max_digits=12, decimal_places=4)
     is_active: Optional[bool] = None
 
 

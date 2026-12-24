@@ -62,7 +62,7 @@ class SegregationItemCreate(BaseModel):
     product_size_id: uuid.UUID
     component_id: uuid.UUID
     quantity: Decimal = Field(..., gt=0)
-    unit: str = "PCS"
+    unit: Optional[str] = None  # defaults to the unit already in use
     remarks: Optional[str] = None
 
 
@@ -139,7 +139,7 @@ class StockTransactionResponse(BaseModel):
 class MaterialIssueItemCreate(BaseModel):
     component_id: uuid.UUID
     quantity_issued: Decimal = Field(..., gt=0)
-    unit: str = "PCS"
+    unit: Optional[str] = None  # defaults to the unit already in use
 
 
 class MaterialIssueItemResponse(BaseModel):
@@ -185,7 +185,7 @@ class MaterialReturnItemCreate(BaseModel):
     material_issue_item_id: uuid.UUID
     movement_type: MaterialMovementType
     quantity: Decimal = Field(..., gt=0)
-    unit: str = "PCS"
+    unit: Optional[str] = None  # defaults to the unit already in use
     remarks: Optional[str] = None
 
 

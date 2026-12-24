@@ -61,7 +61,7 @@ class DailyWorkEntry(Base, TimestampMixin):
     work_date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
     quantity: Mapped[Decimal] = mapped_column(Numeric(12, 3), nullable=False)
     unit: Mapped[str] = mapped_column(String(20), default="PCS", nullable=False)
-    applicable_rate: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
+    applicable_rate: Mapped[Decimal] = mapped_column(Numeric(12, 4), nullable=False)
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     entry_method: Mapped[EntryMethod] = mapped_column(
         Enum(EntryMethod, native_enum=False),
@@ -115,7 +115,7 @@ class WorkRate(Base, TimestampMixin):
         nullable=True,
         index=True
     )
-    rate: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
+    rate: Mapped[Decimal] = mapped_column(Numeric(12, 4), nullable=False)
     effective_from: Mapped[date] = mapped_column(Date, default=date.today, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 

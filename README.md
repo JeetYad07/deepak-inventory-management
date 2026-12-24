@@ -109,6 +109,7 @@ erDiagram
 1. Warehouse stock is tracked by the triad `(product_id, product_size_id, component_id)`.
 2. Every stock mutation is recorded as an immutable row in `stock_transactions` with `transaction_type`, signed `quantity`, `balance_after`, `reference_type`, and `reference_id`.
 3. Warehouse stock is guaranteed non-negative via database constraints and row-level locks (`with_for_update`).
+4. Quantities are never converted between units. A unit different from the stocked one is refused; when omitted, the component's own unit is used.
 
 ### C. Worker Material Balance (Issue, Return, Consumption, Scrap)
 1. Materials issued to workers leave the warehouse immediately:
@@ -125,6 +126,8 @@ erDiagram
    - **Operation-wise**: 1 Operation $\to$ Product $\to$ Size $\to$ Multiple Workers & Quantities.
 2. Prevents accidental duplicate submissions via unique constraint on `(worker_id, product_id, product_size_id, work_type_id, work_date)`.
 3. Stores `applicable_rate` on the work entry snapshot. Updating global work rates in the future **never alters historical earnings**.
+   - The rate used is the one in effect on the work date (`effective_from`). Work dated before any rate takes effect is refused, so set `effective_from` early enough when entering past work.
+   - Rates keep up to 4 decimals (e.g. ₹0.125 per piece); amounts are stored to the paisa.
 4. Net Worker Balance:
    $$\text{Outstanding Balance} = \sum \text{Daily Work Earnings} - \sum \text{Recorded Worker Payments}$$
 
@@ -132,6 +135,7 @@ erDiagram
 1. Production batch tracks piece output.
 2. Quality inspection validates:
    $$\text{Accepted} + \text{Rejected} + \text{Pending Inspection} + \text{Rework} \le \text{Total Produced Quantity}$$
+   A batch can be checked several times. Enter only the newly inspected pieces each time: accepted and rejected add up over all checks, while pending and rework are taken from the latest check.
 3. Packing records weigh finished goods in bags:
    $$\text{Total Packed Weight (KG)} = \text{Number of Bags} \times \text{Weight Per Bag (KG)}$$
 4. Weight and piece counts are strictly decoupled (stored as high-precision `Decimal`).
@@ -295,7 +299,12 @@ Run the full pytest test suite:
 pytest -v
 ```
 
-All 26 unit and integration test scenarios cover:
+SQLite ignores row locks, so the simultaneous-request tests need PostgreSQL and are skipped without it. They use a temporary schema and drop it afterwards:
+```bash
+TEST_POSTGRES_URL=postgresql+psycopg2://postgres:postgres@localhost:5432/manufacturing_db pytest tests/postgres
+```
+
+The test scenarios cover:
 - Password hashing & JWT generation/expiration
 - Role-based access control (Owner vs Supervisor)
 - Product and size master data setup & uniqueness

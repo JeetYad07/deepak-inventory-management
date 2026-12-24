@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from typing import List, Optional
 from sqlalchemy import desc, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
 from app.models.inventory import (
@@ -125,10 +126,14 @@ class StockRepository:
                 quantity=Decimal("0.000"),
                 unit=unit,
             )
-            self.db.add(stock)
-            self.db.flush()
-            if for_update:
-                stock = self.get_stock(product_id, product_size_id, component_id, for_update=True)
+            try:
+                with self.db.begin_nested():
+                    self.db.add(stock)
+            except IntegrityError:
+                # Another transaction created this stock row first: use that one
+                stock = self.get_stock(product_id, product_size_id, component_id, for_update=for_update)
+                if not stock:
+                    raise
         return stock
 
     def record_stock_transaction(
@@ -234,12 +239,6 @@ class MaterialIssueRepository(BaseRepository[MaterialIssue]):
             stmt = stmt.where(MaterialIssue.worker_id == worker_id)
         stmt = stmt.offset(skip).limit(limit)
         return list(self.db.scalars(stmt).unique().all())
-
-    def get_issue_item(self, item_id: uuid.UUID, for_update: bool = False) -> Optional[MaterialIssueItem]:
-        stmt = select(MaterialIssueItem).where(MaterialIssueItem.id == item_id)
-        if for_update:
-            stmt = stmt.with_for_update()
-        return self.db.scalars(stmt).first()
 
 
 class StockAdjustmentRepository(BaseRepository[StockAdjustment]):

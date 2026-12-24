@@ -51,10 +51,10 @@ def test_full_manufacturing_lifecycle_scenarios_1_to_12(
     wt_bolt = client.post("/api/v1/work-types", headers=owner_headers, json={"code": "WT-BOLT-E2E", "name": "Bolt"}).json()
 
     # Rates: Fitting=2.50, Segregation=1.00, Goli=1.50, Bolt=1.20
-    r_fit = client.post("/api/v1/work-rates", headers=owner_headers, json={"work_type_id": wt_fit["id"], "rate": "2.50"}).json()
-    client.post("/api/v1/work-rates", headers=owner_headers, json={"work_type_id": wt_seg["id"], "rate": "1.00"})
-    client.post("/api/v1/work-rates", headers=owner_headers, json={"work_type_id": wt_goli["id"], "rate": "1.50"})
-    client.post("/api/v1/work-rates", headers=owner_headers, json={"work_type_id": wt_bolt["id"], "rate": "1.20"})
+    r_fit = client.post("/api/v1/work-rates", headers=owner_headers, json={"work_type_id": wt_fit["id"], "rate": "2.50", "effective_from": "2026-01-01"}).json()
+    client.post("/api/v1/work-rates", headers=owner_headers, json={"work_type_id": wt_seg["id"], "rate": "1.00", "effective_from": "2026-01-01"})
+    client.post("/api/v1/work-rates", headers=owner_headers, json={"work_type_id": wt_goli["id"], "rate": "1.50", "effective_from": "2026-01-01"})
+    client.post("/api/v1/work-rates", headers=owner_headers, json={"work_type_id": wt_bolt["id"], "rate": "1.20", "effective_from": "2026-01-01"})
 
     # -------------------------------------------------------------------------
     # 2. Scenario 2: Machine Processing & Confirmed Segregation

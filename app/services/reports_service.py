@@ -2,7 +2,7 @@ import uuid
 from datetime import date
 from decimal import Decimal
 from typing import List, Optional
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
 from app.models.daily_work import DailyWorkEntry, WorkerPayment
@@ -36,6 +36,34 @@ class ReportsService:
     def __init__(self, db: Session):
         self.db = db
 
+    @staticmethod
+    def _quality_per_batch():
+        """One row per production batch, so joining it never repeats a batch."""
+        ranked = select(
+            QualityRecord.production_batch_id,
+            QualityRecord.accepted_quantity,
+            QualityRecord.rejected_quantity,
+            QualityRecord.pending_inspection_quantity,
+            func.row_number()
+            .over(
+                partition_by=QualityRecord.production_batch_id,
+                order_by=(QualityRecord.created_at.desc(), QualityRecord.id),
+            )
+            .label("newest_first"),
+        ).subquery()
+        return (
+            select(
+                ranked.c.production_batch_id,
+                func.sum(ranked.c.accepted_quantity).label("accepted"),
+                func.sum(ranked.c.rejected_quantity).label("rejected"),
+                func.sum(
+                    case((ranked.c.newest_first == 1, ranked.c.pending_inspection_quantity), else_=0)
+                ).label("pending"),
+            )
+            .group_by(ranked.c.production_batch_id)
+            .subquery()
+        )
+
     def get_daily_production(
         self,
         start_date: Optional[date] = None,
@@ -43,6 +71,7 @@ class ReportsService:
         product_id: Optional[uuid.UUID] = None,
         product_size_id: Optional[uuid.UUID] = None,
     ) -> List[DailyProductionSummaryItem]:
+        quality = self._quality_per_batch()
         stmt = (
             select(
                 ProductionBatch.production_date,
@@ -52,13 +81,13 @@ class ReportsService:
                 ProductSize.size_name.label("size_name"),
                 func.count(ProductionBatch.id).label("total_batches"),
                 func.coalesce(func.sum(ProductionBatch.total_produced_quantity), Decimal("0.000")).label("total_produced"),
-                func.coalesce(func.sum(QualityRecord.accepted_quantity), Decimal("0.000")).label("total_accepted"),
-                func.coalesce(func.sum(QualityRecord.rejected_quantity), Decimal("0.000")).label("total_rejected"),
-                func.coalesce(func.sum(QualityRecord.pending_inspection_quantity), Decimal("0.000")).label("total_pending"),
+                func.coalesce(func.sum(quality.c.accepted), Decimal("0.000")).label("total_accepted"),
+                func.coalesce(func.sum(quality.c.rejected), Decimal("0.000")).label("total_rejected"),
+                func.coalesce(func.sum(quality.c.pending), Decimal("0.000")).label("total_pending"),
             )
             .join(Product, ProductionBatch.product_id == Product.id)
             .join(ProductSize, ProductionBatch.product_size_id == ProductSize.id)
-            .outerjoin(QualityRecord, ProductionBatch.id == QualityRecord.production_batch_id)
+            .outerjoin(quality, ProductionBatch.id == quality.c.production_batch_id)
             .group_by(
                 ProductionBatch.production_date,
                 ProductionBatch.product_id,
@@ -165,6 +194,7 @@ class ReportsService:
         start_date: Optional[date] = None,
         end_date: Optional[date] = None,
     ) -> List[SizeWiseProductionItem]:
+        quality = self._quality_per_batch()
         stmt = (
             select(
                 ProductionBatch.product_id,
@@ -173,12 +203,12 @@ class ReportsService:
                 ProductSize.size_name.label("size_name"),
                 func.count(ProductionBatch.id).label("total_batches"),
                 func.coalesce(func.sum(ProductionBatch.total_produced_quantity), Decimal("0.000")).label("total_produced"),
-                func.coalesce(func.sum(QualityRecord.accepted_quantity), Decimal("0.000")).label("total_accepted"),
-                func.coalesce(func.sum(QualityRecord.rejected_quantity), Decimal("0.000")).label("total_rejected"),
+                func.coalesce(func.sum(quality.c.accepted), Decimal("0.000")).label("total_accepted"),
+                func.coalesce(func.sum(quality.c.rejected), Decimal("0.000")).label("total_rejected"),
             )
             .join(Product, ProductionBatch.product_id == Product.id)
             .join(ProductSize, ProductionBatch.product_size_id == ProductSize.id)
-            .outerjoin(QualityRecord, ProductionBatch.id == QualityRecord.production_batch_id)
+            .outerjoin(quality, ProductionBatch.id == quality.c.production_batch_id)
             .group_by(
                 ProductionBatch.product_id,
                 Product.name,

@@ -77,6 +77,14 @@ class DailyWorkService:
     # =========================================================================
     # Daily Work Entries
     # =========================================================================
+    @staticmethod
+    def _reject_repeats(ids: List[uuid.UUID], label: str) -> None:
+        if len(set(ids)) != len(ids):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"The same {label} appears more than once in this request."
+            )
+
     def record_worker_wise(self, data: WorkerWiseRequest, created_by_id: uuid.UUID) -> List[DailyWorkEntryResponse]:
         worker = self.db.get(Worker, data.worker_id)
         if not worker:
@@ -90,6 +98,8 @@ class DailyWorkService:
         size = self.db.get(ProductSize, data.product_size_id)
         if not size or size.product_id != data.product_id:
             raise HTTPException(status_code=400, detail="Invalid product size for this product.")
+
+        self._reject_repeats([op.work_type_id for op in data.entries], "operation")
 
         created_entries: List[DailyWorkEntry] = []
         for op in data.entries:
@@ -114,13 +124,14 @@ class DailyWorkService:
             # Applicable rate lookup
             applicable_rate = self.rate_repo.get_applicable_rate(
                 work_type_id=op.work_type_id,
+                on_date=data.work_date,
                 product_id=data.product_id,
                 product_size_id=data.product_size_id,
             )
             if applicable_rate is None:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
-                    detail=f"No active work rate configured for operation '{wt.name}'."
+                    detail=f"No active work rate for operation '{wt.name}' in effect on {data.work_date}."
                 )
 
             amount = op.quantity * applicable_rate
@@ -158,14 +169,17 @@ class DailyWorkService:
 
         applicable_rate = self.rate_repo.get_applicable_rate(
             work_type_id=data.work_type_id,
+            on_date=data.work_date,
             product_id=data.product_id,
             product_size_id=data.product_size_id,
         )
         if applicable_rate is None:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"No active work rate configured for operation '{wt.name}'."
+                detail=f"No active work rate for operation '{wt.name}' in effect on {data.work_date}."
             )
+
+        self._reject_repeats([item.worker_id for item in data.entries], "worker")
 
         created_entries: List[DailyWorkEntry] = []
         for w_item in data.entries:

@@ -16,41 +16,34 @@ class WorkRateRepository(BaseRepository[WorkRate]):
     def get_applicable_rate(
         self,
         work_type_id: uuid.UUID,
+        on_date: date,
         product_id: Optional[uuid.UUID] = None,
         product_size_id: Optional[uuid.UUID] = None,
     ) -> Optional[Decimal]:
-        # 1. Check exact match: work_type + product + size
-        if product_id and product_size_id:
-            stmt = select(WorkRate.rate).where(
-                WorkRate.work_type_id == work_type_id,
-                WorkRate.product_id == product_id,
-                WorkRate.product_size_id == product_size_id,
-                WorkRate.is_active == True,
-            ).order_by(desc(WorkRate.effective_from))
-            rate = self.db.scalars(stmt).first()
-            if rate is not None:
-                return rate
-
-        # 2. Check work_type + product
+        """Rate in effect on a date: the size's own rate, else the product's, else the general one."""
+        scopes = [(None, None)]
         if product_id:
-            stmt = select(WorkRate.rate).where(
-                WorkRate.work_type_id == work_type_id,
-                WorkRate.product_id == product_id,
-                WorkRate.product_size_id.is_(None),
-                WorkRate.is_active == True,
-            ).order_by(desc(WorkRate.effective_from))
-            rate = self.db.scalars(stmt).first()
+            scopes.insert(0, (product_id, None))
+            if product_size_id:
+                scopes.insert(0, (product_id, product_size_id))
+
+        for scope_product_id, scope_size_id in scopes:
+            stmt = (
+                select(WorkRate.rate)
+                .where(
+                    WorkRate.work_type_id == work_type_id,
+                    WorkRate.product_id == scope_product_id,
+                    WorkRate.product_size_id == scope_size_id,
+                    WorkRate.is_active == True,
+                    WorkRate.effective_from <= on_date,
+                )
+                .order_by(desc(WorkRate.effective_from), desc(WorkRate.created_at))
+                .limit(1)
+            )
+            rate = self.db.scalar(stmt)
             if rate is not None:
                 return rate
-
-        # 3. Check general work_type rate
-        stmt = select(WorkRate.rate).where(
-            WorkRate.work_type_id == work_type_id,
-            WorkRate.product_id.is_(None),
-            WorkRate.product_size_id.is_(None),
-            WorkRate.is_active == True,
-        ).order_by(desc(WorkRate.effective_from))
-        return self.db.scalars(stmt).first()
+        return None
 
     def list_rates(self, work_type_id: Optional[uuid.UUID] = None, active_only: bool = False) -> List[WorkRate]:
         stmt = select(WorkRate).order_by(desc(WorkRate.effective_from))
