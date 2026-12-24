@@ -1,0 +1,163 @@
+import type { FormEvent, ReactNode } from "react";
+import { useMasters, type useSave } from "./hooks";
+
+export function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <label className="field">
+      <span>{label}</span>
+      {children}
+    </label>
+  );
+}
+
+export function DateField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <Field label={label}>
+      <input type="date" required value={value} onChange={(e) => onChange(e.target.value)} />
+    </Field>
+  );
+}
+
+export function Picker(props: {
+  label: string;
+  value: string;
+  onChange: (id: string) => void;
+  options: { id: string; name: string }[];
+}) {
+  return (
+    <Field label={props.label}>
+      <select required value={props.value} onChange={(e) => props.onChange(e.target.value)}>
+        <option value="" disabled>
+          Choose
+        </option>
+        {props.options.map((o) => (
+          <option key={o.id} value={o.id}>
+            {o.name}
+          </option>
+        ))}
+      </select>
+    </Field>
+  );
+}
+
+export function SizePicker({ value, onChange }: { value: string; onChange: (id: string) => void }) {
+  const { products } = useMasters();
+  return (
+    <Field label="Product and size">
+      <select required value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="" disabled>
+          Choose
+        </option>
+        {products
+          .filter((p) => p.is_active)
+          .map((p) => (
+            <optgroup key={p.id} label={p.name}>
+              {p.sizes
+                .filter((s) => s.is_active)
+                .map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {p.name}, size {s.size_name}
+                  </option>
+                ))}
+            </optgroup>
+          ))}
+      </select>
+    </Field>
+  );
+}
+
+/** One ruled line of the register: a name on the left, a number written on the right. */
+export function QuantityLine(props: {
+  label: string;
+  note?: ReactNode;
+  unit?: string;
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  return (
+    <label className="line">
+      <span className="line-name">
+        {props.label}
+        {props.note && <small>{props.note}</small>}
+      </span>
+      <input
+        className="quantity"
+        inputMode="decimal"
+        autoComplete="off"
+        placeholder="0"
+        value={props.value}
+        onChange={(e) => props.onChange(e.target.value)}
+      />
+      {props.unit && <span className="unit">{props.unit.toLowerCase()}</span>}
+    </label>
+  );
+}
+
+export function Line({ label, note, children }: { label: ReactNode; note?: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="line">
+      <span className="line-name">
+        {label}
+        {note && <small>{note}</small>}
+      </span>
+      {children}
+    </div>
+  );
+}
+
+export function Choice<T extends string>(props: { options: [T, string][]; value: T; onChange: (v: T) => void }) {
+  return (
+    <div className="choice">
+      {props.options.map(([id, label]) => (
+        <button key={id} type="button" aria-pressed={id === props.value} onClick={() => props.onChange(id)}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+type Save = ReturnType<typeof useSave>;
+
+export function Notice({ notice }: { notice: Save["notice"] }) {
+  return (
+    <div aria-live="polite">{notice && <p className={`notice ${notice.kind}`}>{notice.text}</p>}</div>
+  );
+}
+
+export function SaveForm(props: { saving: Save; button: string; onSave: () => Promise<string>; children: ReactNode }) {
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    void props.saving.save(props.onSave);
+  };
+  return (
+    <form onSubmit={submit}>
+      {props.children}
+      <Notice notice={props.saving.notice} />
+      <button className="primary" disabled={props.saving.busy}>
+        {props.saving.busy ? "Saving" : props.button}
+      </button>
+    </form>
+  );
+}
+
+/** Shows loading, failure and emptiness the same way everywhere. */
+export function Loaded<T>(props: {
+  from: { data?: T[]; error?: string; reload: () => void };
+  empty: string;
+  children: (rows: T[]) => ReactNode;
+}) {
+  const { data, error, reload } = props.from;
+  if (error)
+    return (
+      <div className="notice error">
+        {error}{" "}
+        <button type="button" className="link" onClick={reload}>
+          Try again
+        </button>
+      </div>
+    );
+  if (!data) return <p className="quiet">Loading</p>;
+  if (data.length === 0) return <p className="quiet">{props.empty}</p>;
+  return <>{props.children(data)}</>;
+}

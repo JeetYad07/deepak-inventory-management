@@ -1,0 +1,76 @@
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { api } from "./api";
+import type { Component, Product, User, Worker, WorkType } from "./types";
+
+export type Masters = {
+  user: User;
+  products: Product[];
+  components: Component[];
+  workers: Worker[];
+  workTypes: WorkType[];
+};
+
+export const MastersContext = createContext<Masters | null>(null);
+
+export function useMasters() {
+  const masters = useContext(MastersContext);
+  if (!masters) throw new Error("Masters are not loaded");
+
+  const sizeLabel = (sizeId: string) => {
+    for (const product of masters.products) {
+      const size = product.sizes.find((s) => s.id === sizeId);
+      if (size) return `${product.name}, size ${size.size_name}`;
+    }
+    return "Unknown size";
+  };
+  const componentName = (id: string) => masters.components.find((c) => c.id === id)?.name ?? "Unknown component";
+  const sizeKeys = (sizeId: string) => {
+    const product = masters.products.find((p) => p.sizes.some((s) => s.id === sizeId));
+    if (!product) throw new Error("Choose a product size.");
+    return { product_id: product.id, product_size_id: sizeId };
+  };
+  return { ...masters, sizeLabel, componentName, sizeKeys };
+}
+
+/** Loads a path whenever it changes. A null path loads nothing. */
+export function useLoad<T>(path: string | null) {
+  const [state, setState] = useState<{ path: string | null; data?: T; error?: string }>({ path: null });
+  const [version, setVersion] = useState(0);
+
+  useEffect(() => {
+    if (!path) return;
+    let current = true;
+    api<T>("GET", path).then(
+      (data) => current && setState({ path, data }),
+      (error: Error) => current && setState({ path, error: error.message }),
+    );
+    return () => {
+      current = false;
+    };
+  }, [path, version]);
+
+  const reload = useCallback(() => setVersion((v) => v + 1), []);
+  // Never show the previous path's data under the new one
+  const fresh = state.path === path ? state : { data: undefined, error: undefined };
+  return { data: fresh.data, error: fresh.error, reload };
+}
+
+/** Runs one save at a time and keeps its outcome for a <Notice>. */
+export function useSave() {
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+
+  const save = async (action: () => Promise<string>) => {
+    if (busy) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      setNotice({ kind: "ok", text: await action() });
+    } catch (error) {
+      setNotice({ kind: "error", text: (error as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { busy, notice, save };
+}

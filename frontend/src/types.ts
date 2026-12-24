@@ -1,0 +1,101 @@
+export type Size = { id: string; size_name: string; is_active: boolean; piece_weight_grams: string | null };
+export type Product = { id: string; name: string; is_active: boolean; sizes: Size[] };
+export type Component = { id: string; name: string; default_unit: string };
+export type Worker = { id: string; name: string; worker_code: string };
+export type WorkType = { id: string; name: string };
+export type User = { full_name: string; role: "OWNER" | "SUPERVISOR" };
+
+export type WorkEntry = {
+  id: string;
+  worker_name: string;
+  product_name: string;
+  size_name: string;
+  work_type_name: string;
+  quantity: string;
+  amount: string;
+};
+
+export type Stock = {
+  id: string;
+  product_id: string;
+  product_size_id: string;
+  component_id: string;
+  product_name: string;
+  size_name: string;
+  component_name: string;
+  quantity: string;
+  unit: string;
+};
+
+export type RecipeItem = { component_id: string; quantity_per_piece: string };
+
+export type HeldItem = {
+  material_issue_id: string;
+  material_issue_item_id: string;
+  product_name: string;
+  size_name: string;
+  component_name: string;
+  issued: string;
+  outstanding: string;
+  unit: string;
+};
+
+export type SegregationBatch = {
+  id: string;
+  batch_number: string;
+  segregation_date: string;
+  status: "DRAFT" | "CONFIRMED";
+  items: { id: string; product_size_id: string; component_id: string; quantity: string; unit: string }[];
+};
+
+export type ProductionBatch = {
+  id: string;
+  batch_number: string;
+  product_id: string;
+  product_size_id: string;
+  product_name: string;
+  size_name: string;
+  production_date: string;
+  total_produced_quantity: string;
+  quality_records: { id: string; accepted_quantity: string; rejected_quantity: string }[];
+};
+
+export type PackingRecord = { id: string; number_of_bags: number; total_packed_weight_kg: string };
+
+export type Requirement = {
+  can_produce: boolean;
+  items: {
+    component_id: string;
+    component_name: string;
+    unit: string;
+    required: string;
+    in_warehouse: string;
+    with_workers: string;
+    shortage: string;
+  }[];
+};
+
+export type Adjustment = {
+  id: string;
+  adjustment_number: string;
+  product_size_id: string;
+  component_id: string;
+  system_quantity: string;
+  physical_quantity: string;
+  reason: string;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+};
+
+export type EarningsRow = {
+  worker_id: string;
+  worker_name: string;
+  total_earned: string;
+  total_paid: string;
+  outstanding_balance: string;
+};
+
+export type Earnings = {
+  breakdown_by_operation: { work_type_id: string; work_type_name: string; total_quantity: string; total_amount: string }[];
+};
+
+export type Payment = { id: string; payment_number: string; payment_date: string; amount: string; payment_mode: string };

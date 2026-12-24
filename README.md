@@ -319,6 +319,20 @@ python scripts/seed_demo.py
 ```
 Every code it adds starts with `DEMO-`. Use a separate test database: the records mix into stock, reports and document numbers, and there is no undo. It refuses to run in production.
 
+### Supervisor app
+
+A phone-friendly web app for daily entry lives in `frontend/`. It covers daily work, material, production, quality checks, packing, stock, corrections and wages. Products, workers, rates and recipes are still set up through the API docs at `/docs`.
+
+It needs Node 22.12 or newer, with the backend running on port 8000:
+```bash
+cd frontend
+npm install
+npm run dev
+```
+Open `http://localhost:5173` and sign in with a login from the seed credentials above. To open it on a phone on the same Wi-Fi, run `npm run dev -- --host` and use the network address it prints. This is for trying it out; for real use, serve the files from `npm run build` over HTTPS and send `/api` to the backend from the same address.
+
+If the backend is somewhere else, set `API_URL`, for example `API_URL=http://127.0.0.1:9000 npm run dev`.
+
 ---
 
 ## 7. Running Automated Tests
@@ -326,6 +340,11 @@ Every code it adds starts with `DEMO-`. Use a separate test database: the record
 Run the full pytest test suite:
 ```bash
 pytest -v
+```
+
+Run the supervisor app's tests and type check:
+```bash
+cd frontend && npm test && npm run build
 ```
 
 SQLite ignores row locks, so the simultaneous-request tests need PostgreSQL and are skipped without it. They use a temporary schema and drop it afterwards:
