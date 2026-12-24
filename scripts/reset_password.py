@@ -9,36 +9,35 @@ import sys
 # Add parent directory to path so app modules are resolved
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from pydantic import TypeAdapter, ValidationError
 from sqlalchemy.engine import make_url
 
 from app.core.config import settings
+from app.core.passwords import check_new_password
 from app.db.session import SessionLocal
 from app.repositories.user import UserRepository
-from app.schemas.user import NewPassword
 from app.services.auth_service import AuthService
 
 
-def reset_password(db, email: str, password: str) -> None:
-    try:
-        TypeAdapter(NewPassword).validate_python(password)
-    except ValidationError as exc:
-        sys.exit(exc.errors()[0]["msg"])
-    user = UserRepository(db).get_by_email(email)
+def reset_password(db, login: str, password: str) -> None:
+    user = UserRepository(db).get_by_login(login)
     if not user:
-        sys.exit("No user has this email. Nothing was changed.")
+        sys.exit("No user has this login name or email. Nothing was changed.")
+    try:
+        check_new_password(password, user.role)
+    except ValueError as exc:
+        sys.exit(str(exc))
     AuthService(db).set_password(user, password)
 
 
 def main():
     url = make_url(settings.sync_database_url)
     print(f"Database: {url.host or url.database}")
-    email = input("Email: ")
+    login = input("Login name or email: ")
     password = getpass.getpass("New password: ")
     if password != getpass.getpass("New password again: "):
         sys.exit("The passwords are different. Nothing was changed.")
     with SessionLocal() as db:
-        reset_password(db, email, password)
+        reset_password(db, login, password)
     print("Password changed. Every phone using the old one is signed out.")
 
 

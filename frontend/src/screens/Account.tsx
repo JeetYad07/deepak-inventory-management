@@ -2,41 +2,44 @@ import { useState } from "react";
 import { api, saveToken } from "../api";
 import { useLoad, useMasters, useSave } from "../hooks";
 import { useText } from "../language";
-import type { Supervisor } from "../types";
-import { Loaded, PasswordField, Picker, SaveForm } from "../ui";
+import type { Supervisor, User } from "../types";
+import { Field, Loaded, LoginNameField, PasswordField, Picker, SaveForm } from "../ui";
 
 export function Account({ onSignOut }: { onSignOut: () => void }) {
   const { user } = useMasters();
   const t = useText();
+  const [login, setLogin] = useState(user.username ?? user.email ?? "");
   return (
     <>
       <h1>{t.account.title}</h1>
       <p>
         {user.full_name}
         <br />
-        <small>{user.email}</small>
+        <small>{login}</small>
       </p>
       <button type="button" className="primary" onClick={onSignOut}>
         {t.signOut}
       </button>
-      <h2>{t.account.change}</h2>
-      <ChangePassword email={user.email} />
       {user.role === "OWNER" && (
         <>
-          <h2>{t.account.supervisorPassword}</h2>
-          <SupervisorPassword />
+          <h2>{t.account.supervisorLogin}</h2>
+          <SupervisorLogin />
+          <h2>{t.account.myName}</h2>
+          <MyLoginName current={user.username ?? ""} onSaved={setLogin} />
         </>
       )}
+      <h2>{t.account.change}</h2>
+      <ChangePassword login={login} hint={user.role === "OWNER" ? t.account.ownerHint : t.account.pinHint} />
     </>
   );
 }
 
 /** Tells the phone's password manager whose password this form saves. */
-const SavedFor = ({ email }: { email: string }) => (
-  <input type="email" autoComplete="username" value={email} readOnly hidden />
+const SavedFor = ({ login }: { login: string }) => (
+  <input type="text" autoComplete="username" value={login} readOnly hidden />
 );
 
-function ChangePassword({ email }: { email: string }) {
+function ChangePassword({ login, hint }: { login: string; hint: string }) {
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const saving = useSave();
@@ -57,45 +60,92 @@ function ChangePassword({ email }: { email: string }) {
         return t.account.changed;
       }}
     >
-      <SavedFor email={email} />
+      <SavedFor login={login} />
       <PasswordField label={t.account.current} value={current} onChange={setCurrent} autoComplete="current-password" />
       <PasswordField label={t.account.next} value={next} onChange={setNext} autoComplete="new-password" />
-      <p className="hint">{t.account.hint}</p>
+      <p className="hint">{hint}</p>
     </SaveForm>
   );
 }
 
-function SupervisorPassword() {
-  const [id, setId] = useState("");
-  const [next, setNext] = useState("");
+function MyLoginName({ current, onSaved }: { current: string; onSaved: (login: string) => void }) {
+  const [name, setName] = useState(current);
+  const saving = useSave();
+  const t = useText();
+  return (
+    <SaveForm
+      saving={saving}
+      button={t.account.saveName}
+      onSave={async () => {
+        const { username } = await api<{ username: string }>("PUT", "/auth/me/username", { username: name });
+        setName(username);
+        onSaved(username);
+        return t.account.nameSaved(username);
+      }}
+    >
+      <LoginNameField value={name} onChange={setName} />
+    </SaveForm>
+  );
+}
+
+const NEW = "new";
+
+function SupervisorLogin() {
+  const [id, setId] = useState(NEW);
+  const [fullName, setFullName] = useState("");
+  const [username, setUsername] = useState("");
+  const [pin, setPin] = useState("");
   const saving = useSave();
   const t = useText();
   const supervisors = useLoad<Supervisor[]>("/auth/supervisors");
+  const isNew = id === NEW;
+
+  const choose = (next: string) => {
+    setId(next);
+    setFullName("");
+    setUsername(supervisors.data?.find((s) => s.id === next)?.username ?? "");
+    setPin("");
+  };
+  const onSave = async () => {
+    const saved = isNew
+      ? await api<User>("POST", "/auth/supervisors", { full_name: fullName, username, password: pin })
+      : await api<User>("PUT", `/auth/supervisors/${id}`, { username, ...(pin && { password: pin }) });
+    choose(NEW);
+    supervisors.reload();
+    return t.account.supervisorSaved(saved.full_name, saved.username ?? "");
+  };
+
   return (
-    <Loaded from={supervisors} empty={t.account.noSupervisors}>
-      {(rows) => {
-        const chosen = rows.find((s) => s.id === id);
-        return (
-          <SaveForm
-            saving={saving}
-            button={t.account.save}
-            onSave={async () => {
-              await api("POST", `/auth/users/${id}/password`, { new_password: next });
-              setNext("");
-              return t.account.supervisorChanged(chosen?.full_name ?? "");
-            }}
-          >
-            <Picker
-              label={t.account.supervisor}
-              value={id}
-              onChange={setId}
-              options={rows.map((s) => ({ id: s.id, name: `${s.full_name} (${s.email})` }))}
-            />
-            <SavedFor email={chosen?.email ?? ""} />
-            <PasswordField label={t.account.next} value={next} onChange={setNext} autoComplete="new-password" />
-          </SaveForm>
-        );
-      }}
+    // Wrapped, because an empty list still needs the form
+    <Loaded from={{ ...supervisors, data: supervisors.data && [supervisors.data] }} empty="">
+      {([list]) => (
+        <SaveForm saving={saving} button={t.account.saveLogin} onSave={onSave}>
+          <Picker
+            label={t.account.supervisor}
+            value={id}
+            onChange={choose}
+            options={[
+              { id: NEW, name: t.account.newSupervisor },
+              ...list.map((s) => ({ id: s.id, name: `${s.full_name} (${s.username ?? s.email})` })),
+            ]}
+          />
+          {isNew && (
+            <Field label={t.account.fullName}>
+              <input required maxLength={255} autoComplete="off" value={fullName} onChange={(e) => setFullName(e.target.value)} />
+            </Field>
+          )}
+          <LoginNameField value={username} onChange={setUsername} autoComplete="off" />
+          <PasswordField
+            label={isNew ? t.account.pin : t.account.newPin}
+            value={pin}
+            onChange={setPin}
+            autoComplete="new-password"
+            keypad
+            optional={!isNew}
+          />
+          <p className="hint">{t.account.pinHint}</p>
+        </SaveForm>
+      )}
     </Loaded>
   );
 }

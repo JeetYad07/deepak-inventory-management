@@ -1,22 +1,20 @@
+import re
 import uuid
 from datetime import datetime
 from typing import Annotated, Optional
 from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field
 
-from app.core.config import PUBLIC_PASSWORDS
 from app.models.user import UserRole
 
 
-def check_new_password(value: str) -> str:
-    # bcrypt reads no further than this
-    if len(value.encode("utf-8")) > 72:
-        raise ValueError("Password cannot be longer than 72 bytes.")
-    if value in PUBLIC_PASSWORDS:
-        raise ValueError("This password is a published example. Choose another.")
+def clean_username(value: str) -> str:
+    value = value.strip().lower()
+    if not re.fullmatch(r"[a-z0-9][a-z0-9._-]{1,29}", value):
+        raise ValueError("A login name needs 2 to 30 letters or digits, without spaces.")
     return value
 
 
-NewPassword = Annotated[str, Field(min_length=8), AfterValidator(check_new_password)]
+Username = Annotated[str, AfterValidator(clean_username)]
 
 
 class UserBase(BaseModel):
@@ -29,17 +27,29 @@ class UserBase(BaseModel):
 class UserCreate(BaseModel):
     email: EmailStr
     full_name: str
-    password: NewPassword
+    password: str
     role: UserRole = UserRole.SUPERVISOR
 
 
 class PasswordChange(BaseModel):
     current_password: str
-    new_password: NewPassword
+    new_password: str
 
 
-class PasswordReset(BaseModel):
-    new_password: NewPassword
+class UsernameChange(BaseModel):
+    username: Username
+
+
+class SupervisorCreate(BaseModel):
+    full_name: str = Field(min_length=1, max_length=255)
+    username: Username
+    password: str
+
+
+class SupervisorUpdate(BaseModel):
+    username: Username
+    # Left out to keep the current one
+    password: Optional[str] = None
 
 
 class UserUpdate(BaseModel):
@@ -52,7 +62,8 @@ class UserUpdate(BaseModel):
 
 class UserResponse(BaseModel):
     id: uuid.UUID
-    email: EmailStr
+    username: Optional[str]
+    email: Optional[EmailStr]
     full_name: str
     role: UserRole
     is_active: bool

@@ -62,8 +62,7 @@ describe("server errors", () => {
       "24 Dec 2026 ke liye Fitting ka rate set nahi hai. Malik se bolo.",
     );
   });
-  it("covers a refused email and a database failure", () => {
-    expect(translateServerError("email: value is not a valid email address: The part after the @-sign is not valid.", "hinglish")).toBe("Email sahi nahi hai.");
+  it("covers a database failure", () => {
     expect(translateServerError("A database error occurred while processing the request.", "hinglish")).toBe("Kaam nahi hua. Thodi der baad phir se karo.");
   });
   it("explains password problems", () => {
@@ -71,9 +70,14 @@ describe("server errors", () => {
     expect(say("Too many wrong passwords. Try again in 12 minutes.")).toBe("Password bahut baar galat dala. 12 minute baad phir se karo.");
     expect(say("Current password is wrong.")).toBe("Purana password galat hai.");
     expect(say("The new password must be different from the current one.")).toBe("Naya password purane se alag rakho.");
-    expect(say("new_password: String should have at least 8 characters")).toBe("Password kam se kam 8 akshar ka rakho.");
-    expect(say("new_password: Value error, Password cannot be longer than 72 bytes.")).toBe("Password bahut lamba hai.");
-    expect(say("new_password: Value error, This password is a published example. Choose another.")).toBe("Yeh password sabko pata hai. Doosra rakho.");
+    expect(say("A PIN needs exactly 6 digits.")).toBe("PIN poore 6 number ka rakho.");
+    expect(say("This PIN is too easy to guess. Choose another.")).toBe("Yeh PIN bahut aasan hai. Doosra rakho.");
+    expect(say("Use a 6-digit PIN, or a password of at least 8 characters.")).toBe("6 number ka PIN rakho, ya kam se kam 8 akshar ka password.");
+    expect(say("An owner's password needs at least 8 characters and cannot be only digits.")).toBe("Malik ka password kam se kam 8 akshar ka rakho. Sirf number nahi chalega.");
+    expect(say("username: Value error, A login name needs 2 to 30 letters or digits, without spaces.")).toBe("Login naam mein sirf English akshar ya number likho, bina space ke. Kam se kam 2.");
+    expect(say("This login name is already taken.")).toBe("Yeh login naam kisi aur ka hai. Doosra rakho.");
+    expect(say("Password cannot be longer than 72 bytes.")).toBe("Password bahut lamba hai.");
+    expect(say("This password is a published example. Choose another.")).toBe("Yeh password sabko pata hai. Doosra rakho.");
   });
   it("leaves English alone", () => {
     expect(translateServerError(stock, "en")).toBe(stock);

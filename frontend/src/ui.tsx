@@ -22,11 +22,37 @@ export function Field({ label, children }: { label: string; children: ReactNode 
   );
 }
 
+export function LoginNameField(props: {
+  label?: string;
+  value: string;
+  onChange: (v: string) => void;
+  autoComplete?: string;
+}) {
+  const t = useText();
+  return (
+    <Field label={props.label ?? t.account.loginName}>
+      <input
+        type="text"
+        required
+        autoComplete={props.autoComplete ?? "username"}
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        value={props.value}
+        onChange={(e) => props.onChange(e.target.value)}
+      />
+    </Field>
+  );
+}
+
 export function PasswordField(props: {
   label: string;
   value: string;
   onChange: (v: string) => void;
   autoComplete: "current-password" | "new-password";
+  /** Opens the number keypad, for a PIN. */
+  keypad?: boolean;
+  optional?: boolean;
 }) {
   const [shown, setShown] = useState(false);
   const t = useText();
@@ -35,7 +61,8 @@ export function PasswordField(props: {
       <Field label={props.label}>
         <input
           type={shown ? "text" : "password"}
-          required
+          inputMode={props.keypad ? "numeric" : undefined}
+          required={!props.optional}
           autoComplete={props.autoComplete}
           autoCapitalize="none"
           autoCorrect="off"

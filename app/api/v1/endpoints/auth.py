@@ -8,7 +8,14 @@ from app.core.dependencies import get_current_active_user, require_owner
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.token import LoginRequest, Token
-from app.schemas.user import PasswordChange, PasswordReset, UserCreate, UserResponse
+from app.schemas.user import (
+    PasswordChange,
+    SupervisorCreate,
+    SupervisorUpdate,
+    UserCreate,
+    UsernameChange,
+    UserResponse,
+)
 from app.services.auth_service import AuthService
 
 router = APIRouter()
@@ -72,12 +79,30 @@ def list_supervisors(
     return [UserResponse.model_validate(user) for user in AuthService(db).list_supervisors()]
 
 
-@router.post("/users/{user_id}/password", response_model=UserResponse, summary="Set a supervisor's password (Owner only)")
-def reset_password(
-    user_id: uuid.UUID,
-    data: PasswordReset,
+@router.post("/supervisors", response_model=UserResponse, summary="Add a supervisor (Owner only)")
+def add_supervisor(
+    data: SupervisorCreate,
     current_user: Annotated[User, Depends(require_owner)],
     db: Annotated[Session, Depends(get_db)]
 ) -> UserResponse:
-    """For a forgotten password. Signs the supervisor out of every phone."""
-    return UserResponse.model_validate(AuthService(db).reset_supervisor_password(user_id, data.new_password))
+    return UserResponse.model_validate(AuthService(db).add_supervisor(data))
+
+
+@router.put("/supervisors/{user_id}", response_model=UserResponse, summary="Change a supervisor's login (Owner only)")
+def update_supervisor(
+    user_id: uuid.UUID,
+    data: SupervisorUpdate,
+    current_user: Annotated[User, Depends(require_owner)],
+    db: Annotated[Session, Depends(get_db)]
+) -> UserResponse:
+    """A new PIN or password signs the supervisor out of every phone. A new login name does not."""
+    return UserResponse.model_validate(AuthService(db).update_supervisor(user_id, data))
+
+
+@router.put("/me/username", response_model=UserResponse, summary="Choose your own login name (Owner only)")
+def set_my_username(
+    data: UsernameChange,
+    current_user: Annotated[User, Depends(require_owner)],
+    db: Annotated[Session, Depends(get_db)]
+) -> UserResponse:
+    return UserResponse.model_validate(AuthService(db).set_username(current_user, data.username))

@@ -3,8 +3,8 @@ export type Product = { id: string; name: string; is_active: boolean; sizes: Siz
 export type Component = { id: string; name: string; default_unit: string };
 export type Worker = { id: string; name: string; worker_code: string };
 export type WorkType = { id: string; name: string };
-export type Supervisor = { id: string; full_name: string; email: string };
-export type User = { full_name: string; email: string; role: "OWNER" | "SUPERVISOR" };
+export type Supervisor = { id: string; full_name: string; username: string | null; email: string | null };
+export type User = { full_name: string; username: string | null; email: string | null; role: "OWNER" | "SUPERVISOR" };
 
 export type WorkEntry = {
   id: string;

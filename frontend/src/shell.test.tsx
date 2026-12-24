@@ -1,5 +1,5 @@
 import { renderToStaticMarkup as html } from "react-dom/server";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Shell } from "./App";
 import { setLanguage } from "./language";
 import { MastersContext, type Masters } from "./hooks";
@@ -43,6 +43,23 @@ describe("signing in", () => {
   });
 });
 
+describe("the keyboard for signing in", () => {
+  const login = () => html(<Login onSignedIn={nothing} />);
+  it("is the number keypad, with a way to get letters", () => {
+    expect(login()).toMatch(/type="password"[^>]*inputMode="numeric"/i);
+    expect(login()).toContain("ABC keyboard");
+  });
+  it("is the one used last time", () => {
+    vi.stubGlobal("localStorage", { getItem: (key: string) => (key.endsWith("keyboard") ? "letters" : null) });
+    expect(login()).not.toMatch(/inputMode="numeric"/i);
+    expect(login()).toContain("123 keyboard");
+    vi.unstubAllGlobals();
+  });
+  it("accepts a short name, without capitals", () => {
+    expect(login()).toMatch(/<input type="text"[^>]*autoCapitalize="none"/i);
+  });
+});
+
 it("names the language it switches to", () => {
   expect(html(<LanguageSwitch />)).toContain(">English<");
   setLanguage("en");
@@ -83,7 +100,7 @@ describe("the material check answer", () => {
 describe("the account page", () => {
   const page = (role: "OWNER" | "SUPERVISOR") => {
     const masters: Masters = {
-      user: { full_name: "Ram", email: "ram@example.com", role }, products: [], components: [], workers: [], workTypes: [],
+      user: { full_name: "Ram Kumar", username: "ram", email: null, role }, products: [], components: [], workers: [], workTypes: [],
     };
     return html(<MastersContext.Provider value={masters}><Account onSignOut={nothing} /></MastersContext.Provider>);
   };
@@ -91,12 +108,14 @@ describe("the account page", () => {
     expect(page("SUPERVISOR")).toContain("Password badlo");
     expect(page("SUPERVISOR")).toContain("Bahar");
   });
-  it("offers a supervisor's password to owners only", () => {
-    expect(page("OWNER")).toContain("Supervisor ka password");
-    expect(page("SUPERVISOR")).not.toContain("Supervisor ka password");
+  it("lets only owners manage logins", () => {
+    for (const heading of ["Supervisor ka login", "Mera login naam"]) {
+      expect(page("OWNER")).toContain(heading);
+      expect(page("SUPERVISOR")).not.toContain(heading);
+    }
   });
   it("tells the phone whose password it is saving", () => {
-    expect(page("SUPERVISOR")).toMatch(/autoComplete="username"[^>]*value="ram@example.com"/i);
+    expect(page("SUPERVISOR")).toMatch(/autoComplete="username"[^>]*value="ram"/i);
   });
 });
 

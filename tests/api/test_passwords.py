@@ -96,35 +96,111 @@ def test_guessing_the_current_password_is_limited_without_signing_out(client, su
 
 @pytest.mark.parametrize(
     "new, code",
-    [("short", 422), ("é" * 37, 422), (OLD, 400), ("SupervisorPassword123!", 422)],
+    [("short", 422), ("12345", 422), ("123456", 422), ("é" * 37, 422), (OLD, 400), ("SupervisorPassword123!", 422)],
 )
 def test_unsuitable_new_passwords_are_refused(client, supervisor_headers, new, code):
     response = client.post(CHANGE, headers=supervisor_headers, json={"current_password": OLD, "new_password": new})
     assert response.status_code == code
 
 
-def test_owner_sets_a_new_password_for_a_supervisor(client, owner_headers, test_supervisor):
+SUPERVISORS = "/api/v1/auth/supervisors"
+RAM = {"full_name": "Ram Kumar", "username": "Ram", "password": "402917"}
+
+
+def log_in(client, name, password):
+    return client.post(LOGIN, json={"email": name, "password": password})
+
+
+def test_owner_adds_a_supervisor_with_a_short_name_and_pin(client, owner_headers):
+    added = client.post(SUPERVISORS, headers=owner_headers, json=RAM)
+    assert added.status_code == 200
+    assert (added.json()["username"], added.json()["email"], added.json()["role"]) == ("ram", None, "SUPERVISOR")
+    signed_in = log_in(client, " RAM ", "402917")
+    assert signed_in.status_code == 200
+    assert signed_in.json()["user"]["full_name"] == "Ram Kumar"
+    assert log_in(client, "ram", "402918").status_code == 401
+
+
+def test_a_supervisor_without_an_email_can_change_their_pin(client, owner_headers):
+    client.post(SUPERVISORS, headers=owner_headers, json=RAM)
+    phone = bearer(log_in(client, "ram", "402917").json()["access_token"])
+    changed = client.post(CHANGE, headers=phone, json={"current_password": "402917", "new_password": "730518"})
+    assert changed.status_code == 200
+    assert log_in(client, "ram", "730518").status_code == 200
+
+
+@pytest.mark.parametrize("pin", ["111111", "123456", "987654", "890123", "121212", "123123", "112233", "1234567"])
+def test_obvious_or_wrong_length_pins_are_refused(client, owner_headers, pin):
+    assert client.post(SUPERVISORS, headers=owner_headers, json={**RAM, "password": pin}).status_code == 422
+
+
+def test_owners_cannot_use_a_pin(client, owner_headers):
+    for new in ("402917", "4029175836"):
+        response = client.post(CHANGE, headers=owner_headers, json={"current_password": OLD, "new_password": new})
+        assert response.status_code == 422
+        assert response.json()["detail"] == "An owner's password needs at least 8 characters and cannot be only digits."
+    assert client.post(CHANGE, headers=owner_headers, json={"current_password": OLD, "new_password": "neela pankha"}).status_code == 200
+
+
+@pytest.mark.parametrize("name", ["", "r", "ram kumar", "ram@home", "x" * 31, "रामू"])
+def test_unsuitable_login_names_are_refused(client, owner_headers, name):
+    response = client.post(SUPERVISORS, headers=owner_headers, json={**RAM, "username": name})
+    assert response.status_code == 422
+
+
+def test_a_login_name_belongs_to_one_person(client, owner_headers, test_supervisor):
+    client.post(SUPERVISORS, headers=owner_headers, json=RAM)
+    again = client.post(SUPERVISORS, headers=owner_headers, json={**RAM, "username": "RAM"})
+    assert (again.status_code, again.json()["detail"]) == (400, "This login name is already taken.")
+    renamed = client.put(f"{SUPERVISORS}/{test_supervisor.id}", headers=owner_headers, json={"username": "ram"})
+    assert renamed.status_code == 400
+
+
+def test_owner_gives_an_existing_supervisor_a_name_without_signing_them_out(client, owner_headers, test_supervisor):
+    phone = bearer(sign_in(client, test_supervisor).json()["access_token"])
+    path = f"{SUPERVISORS}/{test_supervisor.id}"
+    assert client.put(path, headers=owner_headers, json={"username": "shyam"}).status_code == 200
+    assert works(client, phone)
+    assert log_in(client, "shyam", OLD).status_code == 200
+    assert sign_in(client, test_supervisor).status_code == 200
+    assert client.put(path, headers=owner_headers, json={"username": "shyam"}).status_code == 200
+
+
+def test_owner_sets_a_new_pin_for_a_supervisor(client, owner_headers, test_supervisor):
     phone = bearer(sign_in(client, test_supervisor).json()["access_token"])
     for _ in range(5):
         sign_in(client, test_supervisor, "wrong")
-    path = f"/api/v1/auth/users/{test_supervisor.id}/password"
-    assert client.post(path, headers=owner_headers, json={"new_password": NEW}).status_code == 200
+    path = f"{SUPERVISORS}/{test_supervisor.id}"
+    assert client.put(path, headers=owner_headers, json={"username": "shyam", "password": "402917"}).status_code == 200
     assert not works(client, phone)
-    assert sign_in(client, test_supervisor, NEW).status_code == 200
+    assert log_in(client, "shyam", "402917").status_code == 200
 
 
-def test_only_owners_reset_and_only_supervisors_are_reset(client, owner_headers, supervisor_headers, test_owner, test_supervisor):
-    body = {"new_password": NEW}
-    path = "/api/v1/auth/users/{}/password"
-    assert client.post(path.format(test_supervisor.id), headers=supervisor_headers, json=body).status_code == 403
-    assert client.post(path.format(test_owner.id), headers=owner_headers, json=body).status_code == 400
+def test_a_refused_pin_changes_nothing(client, owner_headers, test_supervisor):
+    path = f"{SUPERVISORS}/{test_supervisor.id}"
+    assert client.put(path, headers=owner_headers, json={"username": "shyam", "password": "111111"}).status_code == 422
+    assert log_in(client, "shyam", OLD).status_code == 401
+
+
+def test_owner_picks_their_own_login_name(client, owner_headers, supervisor_headers, test_owner):
+    path = "/api/v1/auth/me/username"
+    assert client.put(path, headers=owner_headers, json={"username": "Deepak"}).json()["username"] == "deepak"
+    assert log_in(client, "deepak", OLD).status_code == 200
+    assert client.put(path, headers=supervisor_headers, json={"username": "boss"}).status_code == 403
+
+
+def test_only_owners_manage_logins_and_only_supervisors_are_managed(client, owner_headers, supervisor_headers, test_owner, test_supervisor):
+    change = {"username": "shyam"}
+    assert client.post(SUPERVISORS, headers=supervisor_headers, json=RAM).status_code == 403
+    assert client.put(f"{SUPERVISORS}/{test_supervisor.id}", headers=supervisor_headers, json=change).status_code == 403
+    assert client.put(f"{SUPERVISORS}/{test_owner.id}", headers=owner_headers, json=change).status_code == 404
     missing = "00000000-0000-0000-0000-000000000000"
-    assert client.post(path.format(missing), headers=owner_headers, json=body).status_code == 404
+    assert client.put(f"{SUPERVISORS}/{missing}", headers=owner_headers, json=change).status_code == 404
 
 
 def test_owner_lists_supervisors(client, owner_headers, supervisor_headers, test_supervisor):
-    listed = client.get("/api/v1/auth/supervisors", headers=owner_headers)
+    listed = client.get(SUPERVISORS, headers=owner_headers)
     assert test_supervisor.email in [u["email"] for u in listed.json()]
     assert {u["role"] for u in listed.json()} == {"SUPERVISOR"}
     assert "hashed_password" not in listed.text
-    assert client.get("/api/v1/auth/supervisors", headers=supervisor_headers).status_code == 403
+    assert client.get(SUPERVISORS, headers=supervisor_headers).status_code == 403
