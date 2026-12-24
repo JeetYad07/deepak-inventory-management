@@ -171,7 +171,9 @@ def test_the_week_shows_made_and_failed_by_the_day_made(factory):
 
 def test_the_week_stays_put_until_an_older_day_is_chosen(factory):
     assert week(factory.today(ago=6))[-1][0] == str(TODAY)
-    assert week(factory.today(ago=7))[-1][0] == days_ago(7)
+    for ago in (7, 10, 13):
+        assert week(factory.today(ago=ago))[-1][0] == days_ago(7)
+    assert week(factory.today(ago=14))[-1][0] == days_ago(14)
 
 
 def test_products_of_the_week_most_first(factory):
@@ -269,6 +271,17 @@ def test_no_warning_without_recent_work(factory, cloth):
 def test_a_size_that_ran_out_is_remembered_for_a_month(factory, cloth):
     factory.make(factory.size(recipe={cloth: "1"}), 20, ago=30)
     assert factory.low() == [("Kurta", "Cloth", 0)]
+
+
+def test_finished_runs_do_not_hide_what_is_running_out(factory, cloth):
+    for number in range(8):
+        factory.make(factory.size(f"Done{number}", {cloth: "1"}), 20, ago=25)
+    active = factory.size("Active", {cloth: "1"})
+    factory.make(active, 100, ago=1)
+    factory.count(active, cloth, 150)
+    shown = factory.today()
+    assert shown["materials"][0]["product_name"] == "Active"
+    assert len(shown["materials"]) == len(shown["low_materials"]) + shown["more_low"] == 9
 
 
 def test_enough_material_is_listed_but_not_as_low(factory, cloth):

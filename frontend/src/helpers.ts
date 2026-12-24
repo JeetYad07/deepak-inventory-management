@@ -51,6 +51,11 @@ export function formatRupees(value: string | number): string {
   return Number(value).toLocaleString("en-IN", { style: "currency", currency: "INR" });
 }
 
+/** Paise only when there are any. For amounts someone may pay from. */
+export function formatBalance(value: number): string {
+  return Number.isInteger(value) ? formatWholeRupees(value) : formatRupees(value);
+}
+
 export function formatWholeRupees(value: string | number): string {
   return Number(value).toLocaleString("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
 }
@@ -58,7 +63,7 @@ export function formatWholeRupees(value: string | number): string {
 /** For chart labels: 12.5K, 1.3L. Below 10,000 the number is shown in full. */
 export function formatShort(value: string | number): string {
   const number = Number(value);
-  if (number < 10_000) return formatNumber(number);
+  if (number < 10_000) return formatNumber(Math.round(number));
   const tenths = (unit: number) => Math.round((number / unit) * 10) / 10;
   if (tenths(1e3) < 100) return `${tenths(1e3)}K`;
   if (tenths(1e5) < 100) return `${tenths(1e5)}L`;

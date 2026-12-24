@@ -36,8 +36,8 @@ class DashboardService:
         setup = SetupService(self.db).summary(today)
         materials = self._materials(today)
         low = [m for m in materials if m.low]
-        # The charts stay put while the owner steps through the days they show
-        last = today if day > today - timedelta(days=WEEK_DAYS) else day
+        # Fixed blocks of 7 days, so the charts stay put while the owner steps through the days they show
+        last = today - timedelta(days=(today - day).days // WEEK_DAYS * WEEK_DAYS)
         products = self._products(last)
         return Dashboard(
             day=day,
@@ -59,7 +59,7 @@ class DashboardService:
             setup_unfinished=not all((setup.workers, setup.materials, setup.products, setup.work_types)),
             sizes_without_materials=len(setup.sizes_without_materials),
             work_types_without_rate=len(setup.work_types_without_rate),
-            materials=materials[:MOST_LISTED],
+            materials=materials[:max(len(low), MOST_LISTED)],
             low_materials=low[:MOST_LISTED],
             more_low=max(0, len(low) - MOST_LISTED),
         )
@@ -111,18 +111,20 @@ class DashboardService:
         )
         return [ProductMade(product_id=r.id, product_name=r.name, made=r.made) for r in rows]
 
-    def _balances(self):
+    def _balances(self, worker_ids=None):
         """What every worker who has worked is owed. Below zero for an advance."""
         earned = (
             select(DailyWorkEntry.worker_id, func.sum(DailyWorkEntry.amount).label("total"))
             .group_by(DailyWorkEntry.worker_id)
-            .subquery()
         )
         paid = (
             select(WorkerPayment.worker_id, func.sum(WorkerPayment.amount).label("total"))
             .group_by(WorkerPayment.worker_id)
-            .subquery()
         )
+        if worker_ids is not None:
+            earned = earned.where(DailyWorkEntry.worker_id.in_(worker_ids))
+            paid = paid.where(WorkerPayment.worker_id.in_(worker_ids))
+        earned, paid = earned.subquery(), paid.subquery()
         return (
             select(earned.c.worker_id, (earned.c.total - func.coalesce(paid.c.total, NONE)).label("balance"))
             .outerjoin(paid, paid.c.worker_id == earned.c.worker_id)
@@ -135,7 +137,7 @@ class DashboardService:
         return self.db.scalar(select(func.coalesce(func.sum(balance), NONE)).where(balance > 0))
 
     def _workers(self, day: date) -> List[WorkerOfTheDay]:
-        balances = self._balances()
+        balances = self._balances(select(DailyWorkEntry.worker_id).where(DailyWorkEntry.work_date == day))
         plain_name = func.lower(func.trim(Worker.name))
         shared = set(self.db.scalars(select(plain_name).group_by(plain_name).having(func.count() > 1)))
         amount = func.sum(DailyWorkEntry.amount).label("amount")
@@ -161,7 +163,11 @@ class DashboardService:
         ]
 
     def _materials(self, today: date) -> List[SizeMaterial]:
-        """How long the material lasts for every size in recent use, scarcest first."""
+        """How long the material lasts for every size in recent use, scarcest first.
+
+        Low sizes not made in the last week come after the other low ones, so finished
+        runs do not hide what is running out now.
+        """
         sizes = {
             row.id: row
             for row in self.db.execute(
@@ -171,6 +177,7 @@ class DashboardService:
                     Product.name.label("product_name"),
                     func.sum(ProductionBatch.total_produced_quantity).label("made"),
                     func.count(ProductionBatch.production_date.distinct()).label("days"),
+                    func.max(ProductionBatch.production_date).label("last_made"),
                 )
                 .join(Product, ProductSize.product_id == Product.id)
                 .join(ProductionBatch, ProductionBatch.product_size_id == ProductSize.id)
@@ -209,5 +216,6 @@ class DashboardService:
                 days_left=days_left.quantize(Decimal("0.1"), ROUND_FLOOR),
                 low=days_left < LOW_BELOW_DAYS,
             )
-            found.append((days_left, size.product_name, size.size_name, row))
-        return [row for *_, row in sorted(found, key=lambda f: f[:3])]
+            idle = size.last_made < today - timedelta(days=WEEK_DAYS)
+            found.append((not row.low, row.low and idle, days_left, size.product_name, size.size_name, row))
+        return [row for *_, row in sorted(found, key=lambda f: f[:-1])]

@@ -19,18 +19,21 @@ The owner wants to see how the week is going, which products are made, who worke
 3. **7-day chart:** pieces made each day with failed pieces in red, the number above every bar. Tapping a day opens it.
 4. **Product chart:** pieces of each product in the same 7 days; the top 5, then the rest together.
 5. **Workers of the day:** name, earned that day, balance now. Top 5 by earnings, then a link to Wages.
-6. **Material:** pieces the stock will make and how many days it lasts. The 5 scarcest sizes, low ones marked in red and in words.
+6. **Material:** pieces the stock will make and how many days it lasts. The 5 scarcest sizes, low ones marked in red and in words, and a button for the other low ones. The attention line leads here.
 
 One column on a phone; charts and tables side by side on a computer.
 
 ## Rules
 
-- **The 7 days end today.** For a chosen day older than that, they end on the chosen day. So tapping a bar does not move the chart.
+- **The 7 days end today.** Older days are shown in fixed blocks of 7 counted back from today, so tapping a bar never moves the chart.
 - **Failed** counts pieces made that day, whenever they were checked.
 - **Material looks back 30 days instead of 7,** so a size that ran out is not forgotten after a week. One day's work is the average over the days on which the size was made in the 30 days before today.
+- **Low sizes made in the last week come before other low ones,** so finished runs do not hide what is running out now.
+- **Days are days of work,** not calendar days, and the page says so.
+- **The Work card opens Work only when today is shown,** because that screen starts on today.
 - **Days left is rounded down,** so material marked low never shows "3 days".
 - An advance is shown as an advance, never as money to pay.
-- Cards and tables show whole rupees. Chart labels shorten from 10,000 (12.5K, 1.2L).
+- Cards and earnings show whole rupees. A worker's balance shows paise when there are any. Chart labels shorten from 10,000 (12.5K, 1.2L).
 - Phones still open on the previous version keep working: no field of the answer is removed.
 
 ## Not included

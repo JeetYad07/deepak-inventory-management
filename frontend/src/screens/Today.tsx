@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { formatDate, formatNumber, formatShort, formatWholeRupees, localDate, moveDay, weekday } from "../helpers";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { formatBalance, formatDate, formatNumber, formatShort, formatWholeRupees, localDate, moveDay, weekday } from "../helpers";
 import { useLoad, useOnReturn } from "../hooks";
 import { useText } from "../language";
 import type { Dashboard, SizeMaterial } from "../types";
@@ -22,23 +22,31 @@ export function Today() {
   }, [figures.data]);
   const shown = figures.data ?? last.current;
   const open = (next: string) => setChosen(next >= today ? null : next);
+  // The date, the cards and any error are above the chart
+  const openFromChart = (next: string) => {
+    open(next);
+    window.scrollTo(0, 0);
+  };
   return (
     <>
       <DaySwitch day={day} today={today} onMove={(days) => open(moveDay(day, days))} />
       <Loaded from={{ ...figures, data: shown && [shown] }} empty="">
-        {([data]) => <Shown data={data} day={day} onDay={open} />}
+        {([data]) => <Shown data={data} day={day} today={today} onDay={openFromChart} />}
       </Loaded>
     </>
   );
 }
 
+type FiguresProps = { data: Dashboard; today: string; onDay: (day: string) => void };
+
 /** Figures of another day than the one asked for are never passed off as its own. */
-export function Shown({ data, day, onDay }: { data: Dashboard; day: string; onDay: (day: string) => void }) {
+export function Shown({ day, ...figures }: FiguresProps & { day: string }) {
+  const { data } = figures;
   const t = useText();
   return (
     <>
-      {data.day !== day && <p className="hint">{t.today.oldFigures(formatDate(data.day))}</p>}
-      <Figures data={data} onDay={onDay} />
+      {data.day !== day && <p className="hint" role="status">{t.today.oldFigures(formatDate(data.day))}</p>}
+      <Figures {...figures} />
     </>
   );
 }
@@ -61,14 +69,14 @@ export function DaySwitch({ day, today, onMove }: { day: string; today: string; 
   );
 }
 
-export function Figures({ data, onDay }: { data: Dashboard; onDay: (day: string) => void }) {
+export function Figures({ data, today, onDay }: FiguresProps) {
   const t = useText();
+  const material = useRef<HTMLElement>(null);
   const waiting: { key: string; href: string; label: string }[] = [];
   if (data.setup_unfinished) waiting.push({ key: "setup", href: "#/setup", label: t.today.setupUnfinished });
   if (data.corrections_waiting)
     waiting.push({ key: "corrections", href: "#/stock/corrections", label: t.today.corrections(data.corrections_waiting) });
   const low = data.low_materials.length + data.more_low;
-  if (low) waiting.push({ key: "low", href: "#/stock", label: t.today.lowMaterials(low) });
   if (data.sizes_without_materials)
     waiting.push({ key: "recipes", href: "#/setup/products", label: t.setup.sizesNoMaterials(data.sizes_without_materials) });
   if (data.work_types_without_rate)
@@ -78,10 +86,16 @@ export function Figures({ data, onDay }: { data: Dashboard; onDay: (day: string)
     <>
       <section className="entry">
         <h2>{t.today.attention}</h2>
-        {waiting.length === 0 ? (
+        {waiting.length === 0 && !low ? (
           <p className="notice ok">{t.today.allWell}</p>
         ) : (
           <div className="ruled">
+            {low > 0 && (
+              <button type="button" className="line opener" onClick={() => material.current?.scrollIntoView()}>
+                <span className="line-name">{t.today.lowMaterials(low)}</span>
+                <span aria-hidden="true">↓</span>
+              </button>
+            )}
             {waiting.map((w) => (
               <a key={w.key} className="line" href={w.href}>
                 <span className="line-name">{w.label}</span>
@@ -103,7 +117,7 @@ export function Figures({ data, onDay }: { data: Dashboard; onDay: (day: string)
         >
           {formatNumber(data.to_check)}
         </Card>
-        <Card href="#/work" label={t.today.workAmount} note={t.today.workers(data.workers_worked)}>
+        <Card href={data.day === today ? "#/work" : undefined} label={t.today.workAmount} note={t.today.workers(data.workers_worked)}>
           {formatWholeRupees(data.work_amount)}
         </Card>
         <Card href="#/wages" label={t.today.owed} note={t.today.owedNote}>
@@ -116,21 +130,26 @@ export function Figures({ data, onDay }: { data: Dashboard; onDay: (day: string)
       </div>
       <div className="pair">
         <Workers data={data} />
-        {data.materials.length > 0 && <Materials rows={data.materials} />}
+        {data.materials.length > 0 && <Materials rows={data.materials} section={material} />}
       </div>
     </>
   );
 }
 
-function Card(props: { href: string; label: string; note: string; waiting?: boolean; children: ReactNode }) {
+function Card(props: { href?: string; label: string; note: string; waiting?: boolean; children: ReactNode }) {
+  // The Work screen always starts on today, so an earlier day does not lead there
+  const Tag = props.href ? "a" : "div";
   return (
-    <a className={props.waiting ? "card waiting" : "card"} href={props.href}>
+    <Tag className={props.waiting ? "card waiting" : "card"} href={props.href}>
       <span>{props.label}</span>
       <strong>{props.children}</strong>
       <small>{props.note}</small>
-    </a>
+    </Tag>
   );
 }
+
+// On a shorter bar the thinnest visible red would look like most of the day
+const SHORTEST_WITH_FAILED = 0.1;
 
 const percent = (part: string, whole: number) => `${(Number(part) / whole) * 100}%`;
 
@@ -160,7 +179,7 @@ function Week({ days, day, onDay }: { days: Dashboard["week"]; day: string; onDa
                     <b>{formatShort(d.made)}</b>
                     {Number(d.made) > 0 && (
                       <span className="bar" style={{ height: percent(d.made, most) }}>
-                        {Number(d.rejected) > 0 && (
+                        {Number(d.rejected) > 0 && Number(d.made) >= most * SHORTEST_WITH_FAILED && (
                           <span className="failed" style={{ height: percent(d.rejected, Number(d.made)) }} />
                         )}
                       </span>
@@ -212,7 +231,7 @@ function Workers({ data }: { data: Dashboard }) {
   const t = useText();
   return (
     <section className="entry">
-      <h2>{t.today.dayWorkers}</h2>
+      <h2>{t.today.dayWorkers(formatDate(data.day))}</h2>
       {data.workers.length === 0 ? (
         <p className="quiet">{t.work.noneForDate}</p>
       ) : (
@@ -230,7 +249,7 @@ function Workers({ data }: { data: Dashboard }) {
                 <th scope="row">{w.name_is_shared ? `${w.name} (${w.worker_code})` : w.name}</th>
                 <td>{formatWholeRupees(w.amount)}</td>
                 <td>
-                  {formatWholeRupees(Math.abs(Number(w.balance)))}
+                  {formatBalance(Math.abs(Number(w.balance)))}
                   {Number(w.balance) < 0 && <small>{t.wages.advance}</small>}
                 </td>
               </tr>
@@ -248,21 +267,26 @@ function Workers({ data }: { data: Dashboard }) {
   );
 }
 
-function Materials({ rows }: { rows: SizeMaterial[] }) {
+const FIRST_SHOWN = 5;
+
+function Materials({ rows, section }: { rows: SizeMaterial[]; section: RefObject<HTMLElement | null> }) {
+  const [all, setAll] = useState(false);
   const t = useText();
+  const hidden = all ? 0 : Math.max(0, rows.length - FIRST_SHOWN);
   return (
-    <section className="entry">
+    <section className="entry" ref={section}>
       <h2>{t.today.material}</h2>
+      <p className="quiet">{t.today.materialHint}</p>
       <table>
         <thead>
           <tr>
-            <th scope="col">{t.component}</th>
+            <th scope="col">{t.today.size}</th>
             <th scope="col">{t.today.canMake}</th>
             <th scope="col">{t.today.daysLeft}</th>
           </tr>
         </thead>
         <tbody>
-          {rows.map((m) => (
+          {rows.slice(0, rows.length - hidden).map((m) => (
             <tr key={m.product_size_id} className={m.low ? "low" : undefined}>
               <th scope="row">
                 {t.sizeOf(m.product_name, m.size_name)}
@@ -277,6 +301,11 @@ function Materials({ rows }: { rows: SizeMaterial[] }) {
           ))}
         </tbody>
       </table>
+      {hidden > 0 && (
+        <button type="button" className="link" onClick={() => setAll(true)}>
+          {t.today.moreSizes(hidden)}
+        </button>
+      )}
     </section>
   );
 }

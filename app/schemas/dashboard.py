@@ -57,6 +57,7 @@ class Dashboard(BaseModel):
     setup_unfinished: bool  # no workers, materials, products or types of work yet
     sizes_without_materials: int
     work_types_without_rate: int
-    materials: List[SizeMaterial]  # scarcest first, low or not
+    materials: List[SizeMaterial]  # every low size, then others up to five in all
+    # The first five low sizes and how many more. Phones still open on the older page list these.
     low_materials: List[SizeMaterial]
     more_low: int

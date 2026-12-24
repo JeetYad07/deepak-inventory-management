@@ -360,6 +360,9 @@ button:disabled {
   opacity: 0.35;
 }
 
+.ruled .opener {
+  border-bottom: 1px solid var(--rule);
+}
 .cards {
   display: grid;
   grid-template-columns: 1fr 1fr;

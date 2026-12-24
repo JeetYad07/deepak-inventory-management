@@ -26,7 +26,7 @@ const quiet: Dashboard = {
 const low = {
   product_size_id: "m", product_name: "Kurta", size_name: "M", component_name: "Kapda", pieces_left: 40, days_left: "2.0", low: true,
 };
-const figures = (more: Partial<Dashboard> = {}) => html(<Figures data={{ ...quiet, ...more }} onDay={nothing} />);
+const figures = (more: Partial<Dashboard> = {}, today = "2026-12-25") => html(<Figures data={{ ...quiet, ...more }} onDay={nothing} today={today} />);
 const CARDS = ["#/production", "#/production", "#/work", "#/wages"];
 const links = (page: string) => [...page.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
 
@@ -71,7 +71,7 @@ describe("what needs attention", () => {
   it("lists only what applies, each leading to its screen", () => {
     const page = figures({ corrections_waiting: 2, low_materials: [low], more_low: 2 });
     expect(page).not.toContain("Sab theek hai");
-    expect(links(page)).toEqual(["#/stock/corrections", "#/stock", ...CARDS]);
+    expect(links(page)).toEqual(["#/stock/corrections", ...CARDS]);
     expect(page).toContain("2 ginti ka jawab baaki");
     expect(page).toContain("3 size ka maal kam hai");
     expect(links(figures({ sizes_without_materials: 1, work_types_without_rate: 1 }))).toEqual([
@@ -92,13 +92,21 @@ it("sends a new factory to its setup instead of saying all is well", () => {
 });
 
 it("says so when the figures belong to another day than the one asked for", () => {
-  const shown = (day: string) => html(<Shown data={quiet} day={day} onDay={nothing} />);
+  const shown = (day: string) => html(<Shown data={quiet} day={day} onDay={nothing} today={day} />);
   expect(shown("2026-12-25")).not.toContain("hisaab dikh raha hai");
   expect(shown("2026-12-26")).toContain("25 Dec 2026 ka hisaab dikh raha hai");
   expect(shown("2026-12-26")).toContain(">120<");
 });
 
+it("opens Work only for today, because that screen starts on today", () => {
+  expect(links(figures({}, "2026-12-26"))).toEqual(["#/production", "#/production", "#/wages"]);
+});
+
 describe("the week", () => {
+  it("does not draw a small day as all failed", () => {
+    const small = quiet.week.map((d, i) => (i ? d : { ...d, made: "2.000", rejected: "1.000" }));
+    expect(figures({ week: small }).match(/class="failed" style/g)).toHaveLength(2);
+  });
   const bars = (page: string) => [...page.matchAll(/<button[^>]*aria-label="([^"]*bane[^"]*)"[^>]*>/g)];
   it("has a button for every day that says its figures in words", () => {
     const week = bars(figures());
@@ -141,6 +149,24 @@ describe("the tables", () => {
     expect(figures({ workers: [worker] })).not.toContain("W-1");
     expect(figures({ workers: [{ ...worker, name_is_shared: true }] })).toContain("Ram (W-1)");
   });
+  it("names the day the earnings belong to", () => {
+    expect(figures({ workers: [worker] })).toContain("25 Dec 2026 ke karigar");
+  });
+  it("shows the exact balance, because someone may pay from it", () => {
+    const page = figures({ workers: [{ ...worker, balance: "99.50" }, { ...worker, worker_id: "a", balance: "-0.30" }] });
+    expect(page).toContain("₹99.50");
+    expect(page).toContain("₹0.30");
+  });
+  it("offers the rest when more than five sizes are low", () => {
+    const many = Array.from({ length: 9 }, (_, n) => ({ ...low, product_size_id: `${n}` }));
+    const page = figures({ materials: many, low_materials: many.slice(0, 5), more_low: 4 });
+    expect(page.match(/kam hai<\/small>/g)).toHaveLength(5);
+    expect(page).toContain("Aur 4 size dekho");
+    expect(figures({ materials: [low] })).not.toContain("size dekho");
+  });
+  it("says the days are days of work", () => {
+    expect(figures({ materials: [low] })).toContain("Kitne din ka kaam");
+  });
   it("marks low material in words, not only in red", () => {
     const enough = { ...low, product_size_id: "l", size_name: "L", pieces_left: 300, days_left: "6.0", low: false };
     const rows = figures({ materials: [low, enough] }).split("<tr").slice(-2);
@@ -150,11 +176,11 @@ describe("the tables", () => {
   });
   it("are left out or explained when empty", () => {
     expect(figures()).toContain("Is din ka koi kaam save nahi hai");
-    expect(figures()).not.toContain("Kitne din");
+    expect(figures()).not.toContain("Maal kitna chalega");
   });
 });
 
 it("shortens numbers only where space is tight", () => {
-  expect(["950", "9999", "12500", "99990", "125000", "12345678"].map(formatShort)).toEqual(["950", "9,999", "12.5K", "1L", "1.3L", "1.2Cr"]);
+  expect(["950", "1234.567", "9999", "12500", "99990", "125000", "12345678"].map(formatShort)).toEqual(["950", "1,235", "9,999", "12.5K", "1L", "1.3L", "1.2Cr"]);
   expect(formatWholeRupees("1234567.50")).toBe("₹12,34,568");
 });
