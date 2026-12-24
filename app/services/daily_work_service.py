@@ -29,6 +29,7 @@ from app.schemas.daily_work import (
     WorkerPaymentCreate,
     WorkerWiseRequest,
 )
+from app.services.numbering import assign_number
 
 
 class DailyWorkService:
@@ -267,15 +268,12 @@ class DailyWorkService:
         if not worker:
             raise HTTPException(status_code=404, detail="Worker not found.")
 
-        existing = self.payment_repo.get_by_payment_number(data.payment_number)
-        if existing:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Payment with number '{data.payment_number}' already exists."
-            )
+        number = assign_number(
+            self.db, WorkerPayment.payment_number, "PAY", data.payment_date, data.payment_number, "Payment with number"
+        )
 
         payment = WorkerPayment(
-            payment_number=data.payment_number.strip(),
+            payment_number=number,
             worker_id=data.worker_id,
             payment_date=data.payment_date,
             amount=data.amount,

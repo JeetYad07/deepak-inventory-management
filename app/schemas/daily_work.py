@@ -5,6 +5,7 @@ from typing import Dict, List, Optional
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.daily_work import EntryMethod, PaymentMode
+from app.schemas.common import DocumentNumber
 
 
 # --- Work Rate Schemas ---
@@ -99,7 +100,7 @@ class OperationWiseRequest(BaseModel):
 
 # --- Worker Payments & Earnings ---
 class WorkerPaymentCreate(BaseModel):
-    payment_number: str = Field(..., min_length=1, max_length=100)
+    payment_number: DocumentNumber = None
     worker_id: uuid.UUID
     payment_date: date
     amount: Decimal = Field(..., gt=0)

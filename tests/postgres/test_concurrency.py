@@ -17,6 +17,7 @@ from sqlalchemy.orm import sessionmaker
 from app.db.base import Base
 from app.models.inventory import ComponentStock, MaterialIssueItem
 from app.models.master_data import Component, Product, ProductSize, Worker
+from app.models.production import ProductionBatch
 from app.models.user import User, UserRole
 from app.schemas.inventory import (
     MaterialIssueCreate,
@@ -210,3 +211,51 @@ def test_quality_checks_cannot_exceed_the_batch(sessions, factory):
             batch_id, QualityCheckCreate(accepted_quantity=80), factory.owner_id
         )
         assert race(sessions, check, check) == [400, "ok"]
+
+
+def make_production_batch(factory, day, quantity=1):
+    return lambda db: ProductionService(db).create_production_batch(
+        ProductionBatchCreate(**factory.size, production_date=day, total_produced_quantity=quantity),
+        factory.owner_id,
+    )
+
+
+def production_numbers(sessions, year):
+    with sessions() as db:
+        numbers = db.scalars(
+            select(ProductionBatch.batch_number).where(ProductionBatch.batch_number.like(f"PRD-{year}-%"))
+        )
+        return sorted(numbers)
+
+
+def test_simultaneous_documents_get_different_numbers(sessions, factory):
+    for year in range(2030, 2030 + ROUNDS):  # a new year each round also races the first number
+        create = make_production_batch(factory, date(year, 1, 1))
+        assert race(sessions, *[create] * 4) == ["ok"] * 4
+        assert production_numbers(sessions, year) == [f"PRD-{year}-000{n}" for n in range(1, 5)]
+
+
+def test_refused_document_does_not_use_up_a_number(sessions, factory):
+    day = date(2040, 1, 1)
+    with sessions() as db, pytest.raises(HTTPException):
+        InventoryService(db).create_material_issue(
+            MaterialIssueCreate(
+                **factory.size,
+                worker_id=factory.worker_id,
+                issue_date=day,
+                items=[{"component_id": factory.component_id, "quantity_issued": 999999}],
+            ),
+            factory.owner_id,
+        )
+    factory.confirm(factory.segregation(10))
+    with sessions() as db:
+        issue = InventoryService(db).create_material_issue(
+            MaterialIssueCreate(
+                **factory.size,
+                worker_id=factory.worker_id,
+                issue_date=day,
+                items=[{"component_id": factory.component_id, "quantity_issued": 1}],
+            ),
+            factory.owner_id,
+        )
+        assert issue.issue_number == "ISS-2040-0001"

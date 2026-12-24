@@ -10,6 +10,7 @@ from app.models.inventory import (
     SegregationStatus,
     StockTransactionType,
 )
+from app.schemas.common import DocumentNumber
 
 
 # --- Machine Processing Schemas ---
@@ -31,7 +32,7 @@ class ProcessingOutputResponse(BaseModel):
 
 
 class ProcessingBatchCreate(BaseModel):
-    batch_number: str = Field(..., min_length=1, max_length=100)
+    batch_number: DocumentNumber = None
     product_id: uuid.UUID
     product_size_id: Optional[uuid.UUID] = None
     raw_material_input_kg: Decimal = Field(..., gt=0)
@@ -79,7 +80,7 @@ class SegregationItemResponse(BaseModel):
 
 
 class SegregationBatchCreate(BaseModel):
-    batch_number: str = Field(..., min_length=1, max_length=100)
+    batch_number: DocumentNumber = None
     processing_batch_id: Optional[uuid.UUID] = None
     segregation_date: date
     remarks: Optional[str] = None
@@ -156,7 +157,7 @@ class MaterialIssueItemResponse(BaseModel):
 
 
 class MaterialIssueCreate(BaseModel):
-    issue_number: str = Field(..., min_length=1, max_length=100)
+    issue_number: DocumentNumber = None
     worker_id: uuid.UUID
     product_id: uuid.UUID
     product_size_id: uuid.UUID
@@ -201,7 +202,7 @@ class MaterialReturnItemResponse(BaseModel):
 
 
 class MaterialReturnCreate(BaseModel):
-    return_number: str = Field(..., min_length=1, max_length=100)
+    return_number: DocumentNumber = None
     return_date: date
     remarks: Optional[str] = None
     items: List[MaterialReturnItemCreate]
@@ -247,7 +248,7 @@ class WorkerMaterialBalanceResponse(BaseModel):
 
 # --- Stock Adjustment Schemas ---
 class StockAdjustmentCreate(BaseModel):
-    adjustment_number: str = Field(..., min_length=1, max_length=100)
+    adjustment_number: DocumentNumber = None
     product_id: uuid.UUID
     product_size_id: uuid.UUID
     component_id: uuid.UUID

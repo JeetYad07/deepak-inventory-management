@@ -5,6 +5,7 @@ from typing import List, Optional
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.production import ProductionBatchStatus
+from app.schemas.common import DocumentNumber
 
 
 # --- Quality Record Schemas ---
@@ -34,7 +35,7 @@ class QualityRecordResponse(BaseModel):
 
 # --- Production Batch Schemas ---
 class ProductionBatchCreate(BaseModel):
-    batch_number: str = Field(..., min_length=1, max_length=100)
+    batch_number: DocumentNumber = None
     product_id: uuid.UUID
     product_size_id: uuid.UUID
     production_date: date
@@ -63,7 +64,7 @@ class ProductionBatchResponse(BaseModel):
 
 # --- Packing Record Schemas ---
 class PackingRecordCreate(BaseModel):
-    packing_number: str = Field(..., min_length=1, max_length=100)
+    packing_number: DocumentNumber = None
     product_id: uuid.UUID
     product_size_id: uuid.UUID
     production_batch_id: Optional[uuid.UUID] = None

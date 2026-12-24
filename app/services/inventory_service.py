@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from typing import Any, Dict, List, Optional
 from fastapi import HTTPException, status
@@ -42,6 +42,7 @@ from app.schemas.inventory import (
     WorkerBalanceItem,
     WorkerMaterialBalanceResponse,
 )
+from app.services.numbering import assign_number
 
 
 class InventoryService:
@@ -67,13 +68,9 @@ class InventoryService:
     # Machine Processing
     # =========================================================================
     def create_processing_batch(self, data: ProcessingBatchCreate, user_id: uuid.UUID) -> ProcessingBatch:
-        # Validate unique batch number
-        existing = self.processing_repo.get_by_batch_number(data.batch_number)
-        if existing:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Processing batch '{data.batch_number}' already exists."
-            )
+        number = assign_number(
+            self.db, ProcessingBatch.batch_number, "PRC", data.processing_date, data.batch_number, "Processing batch"
+        )
         # Validate product
         product = self.db.get(Product, data.product_id)
         if not product:
@@ -84,7 +81,7 @@ class InventoryService:
                 raise HTTPException(status_code=400, detail="Invalid product size for this product.")
 
         batch = ProcessingBatch(
-            batch_number=data.batch_number.strip(),
+            batch_number=number,
             product_id=data.product_id,
             product_size_id=data.product_size_id,
             raw_material_input_kg=data.raw_material_input_kg,
@@ -145,19 +142,16 @@ class InventoryService:
     # Segregation
     # =========================================================================
     def create_segregation_batch(self, data: SegregationBatchCreate, supervisor_id: uuid.UUID) -> SegregationBatch:
-        existing = self.segregation_repo.get_by_batch_number(data.batch_number)
-        if existing:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Segregation batch '{data.batch_number}' already exists."
-            )
+        number = assign_number(
+            self.db, SegregationBatch.batch_number, "SEG", data.segregation_date, data.batch_number, "Segregation batch"
+        )
         if data.processing_batch_id:
             pb = self.processing_repo.get(data.processing_batch_id)
             if not pb:
                 raise HTTPException(status_code=404, detail="Processing batch not found.")
 
         batch = SegregationBatch(
-            batch_number=data.batch_number.strip(),
+            batch_number=number,
             processing_batch_id=data.processing_batch_id,
             segregation_date=data.segregation_date,
             supervisor_id=supervisor_id,
@@ -250,12 +244,9 @@ class InventoryService:
     # Material Issues & Returns
     # =========================================================================
     def create_material_issue(self, data: MaterialIssueCreate, supervisor_id: uuid.UUID) -> MaterialIssue:
-        existing = self.issue_repo.get_by_issue_number(data.issue_number)
-        if existing:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Material issue '{data.issue_number}' already exists."
-            )
+        number = assign_number(
+            self.db, MaterialIssue.issue_number, "ISS", data.issue_date, data.issue_number, "Material issue"
+        )
 
         worker = self.db.get(Worker, data.worker_id)
         if not worker:
@@ -271,7 +262,7 @@ class InventoryService:
             raise HTTPException(status_code=400, detail="Invalid product size.")
 
         issue = MaterialIssue(
-            issue_number=data.issue_number.strip(),
+            issue_number=number,
             worker_id=data.worker_id,
             product_id=data.product_id,
             product_size_id=data.product_size_id,
@@ -349,18 +340,12 @@ class InventoryService:
         if not issue:
             raise HTTPException(status_code=404, detail="Material issue not found.")
 
-        # Check return number uniqueness
-        existing_ret = self.db.scalars(
-            select(MaterialReturn).where(MaterialReturn.return_number == data.return_number.strip())
-        ).first()
-        if existing_ret:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Return number '{data.return_number}' already exists."
-            )
+        number = assign_number(
+            self.db, MaterialReturn.return_number, "RET", data.return_date, data.return_number, "Return number"
+        )
 
         ret_batch = MaterialReturn(
-            return_number=data.return_number.strip(),
+            return_number=number,
             material_issue_id=issue.id,
             return_date=data.return_date,
             supervisor_id=supervisor_id,
@@ -501,12 +486,9 @@ class InventoryService:
     # Stock Adjustments
     # =========================================================================
     def request_stock_adjustment(self, data: StockAdjustmentCreate, requested_by_id: uuid.UUID) -> StockAdjustment:
-        existing = self.adjustment_repo.get_by_number(data.adjustment_number)
-        if existing:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Stock adjustment '{data.adjustment_number}' already exists."
-            )
+        number = assign_number(
+            self.db, StockAdjustment.adjustment_number, "ADJ", date.today(), data.adjustment_number, "Stock adjustment"
+        )
         # Check product, size, component
         prod = self.db.get(Product, data.product_id)
         if not prod:
@@ -523,7 +505,7 @@ class InventoryService:
         difference = data.physical_quantity - system_qty
 
         adj = StockAdjustment(
-            adjustment_number=data.adjustment_number.strip(),
+            adjustment_number=number,
             product_id=data.product_id,
             product_size_id=data.product_size_id,
             component_id=data.component_id,

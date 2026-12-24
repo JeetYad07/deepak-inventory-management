@@ -34,6 +34,7 @@ app/
 │   ├── master_data.py      # Product, ProductSize, Component, Worker, WorkType
 │   ├── inventory.py        # MachineProcessing, Segregation, Stock, Ledger, Issues, Returns, Adjustments
 │   ├── daily_work.py       # DailyWorkEntry, WorkRate, WorkerPayment
+│   ├── numbering.py        # NumberSequence (automatic document numbers)
 │   └── production.py       # ProductionBatch, QualityRecord, PackingRecord
 ├── schemas/                # Pydantic v2 schemas for request and response validation
 ├── repositories/           # Repository pattern for isolated database queries
@@ -145,6 +146,16 @@ erDiagram
 2. Status is `PENDING`. No inventory changes occur yet.
 3. Only the `OWNER` can approve or reject. Supervisors cannot approve their own or any adjustments.
 4. Upon approval, an `ADJUSTMENT_INCREASE` or `ADJUSTMENT_DECREASE` ledger transaction is atomically recorded.
+
+### G. Document Numbers
+Leave a document's number out (or blank) and the next one is generated, such as `ISS-2026-0001`. The year comes from the document's date (adjustments use today) and counting restarts each year. A number typed by hand is kept if it is not already in use.
+
+| Prefix | Document | Prefix | Document |
+|---|---|---|---|
+| `PRC` | Processing batch | `ADJ` | Stock adjustment |
+| `SEG` | Segregation batch | `PRD` | Production batch |
+| `ISS` | Material issue | `PAK` | Packing record |
+| `RET` | Material return | `PAY` | Worker payment |
 
 ---
 

@@ -21,6 +21,7 @@ from app.schemas.production import (
     QualityCheckCreate,
     QualityRecordResponse,
 )
+from app.services.numbering import assign_number
 
 
 class ProductionService:
@@ -30,12 +31,9 @@ class ProductionService:
         self.packing_repo = PackingRepository(db)
 
     def create_production_batch(self, data: ProductionBatchCreate, supervisor_id: uuid.UUID) -> ProductionBatchResponse:
-        existing = self.prod_repo.get_by_batch_number(data.batch_number)
-        if existing:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Production batch '{data.batch_number}' already exists."
-            )
+        number = assign_number(
+            self.db, ProductionBatch.batch_number, "PRD", data.production_date, data.batch_number, "Production batch"
+        )
 
         prod = self.db.get(Product, data.product_id)
         if not prod:
@@ -45,7 +43,7 @@ class ProductionService:
             raise HTTPException(status_code=400, detail="Invalid product size for this product.")
 
         batch = ProductionBatch(
-            batch_number=data.batch_number.strip(),
+            batch_number=number,
             product_id=data.product_id,
             product_size_id=data.product_size_id,
             production_date=data.production_date,
@@ -123,12 +121,9 @@ class ProductionService:
     # Packing Records
     # =========================================================================
     def create_packing_record(self, data: PackingRecordCreate, supervisor_id: uuid.UUID) -> PackingRecordResponse:
-        existing = self.packing_repo.get_by_packing_number(data.packing_number)
-        if existing:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Packing record '{data.packing_number}' already exists."
-            )
+        number = assign_number(
+            self.db, PackingRecord.packing_number, "PAK", data.packing_date, data.packing_number, "Packing record"
+        )
 
         prod = self.db.get(Product, data.product_id)
         if not prod:
@@ -160,7 +155,7 @@ class ProductionService:
             total_weight = calculated_weight
 
         packing = PackingRecord(
-            packing_number=data.packing_number.strip(),
+            packing_number=number,
             product_id=data.product_id,
             product_size_id=data.product_size_id,
             production_batch_id=data.production_batch_id,

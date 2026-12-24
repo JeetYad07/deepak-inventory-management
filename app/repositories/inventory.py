@@ -30,14 +30,6 @@ class ProcessingRepository(BaseRepository[ProcessingBatch]):
     def __init__(self, db: Session):
         super().__init__(ProcessingBatch, db)
 
-    def get_by_batch_number(self, batch_number: str) -> Optional[ProcessingBatch]:
-        stmt = (
-            select(ProcessingBatch)
-            .options(joinedload(ProcessingBatch.outputs))
-            .where(ProcessingBatch.batch_number == batch_number.strip())
-        )
-        return self.db.scalars(stmt).unique().first()
-
     def get_with_outputs(self, id: uuid.UUID) -> Optional[ProcessingBatch]:
         stmt = (
             select(ProcessingBatch)
@@ -60,14 +52,6 @@ class ProcessingRepository(BaseRepository[ProcessingBatch]):
 class SegregationRepository(BaseRepository[SegregationBatch]):
     def __init__(self, db: Session):
         super().__init__(SegregationBatch, db)
-
-    def get_by_batch_number(self, batch_number: str) -> Optional[SegregationBatch]:
-        stmt = (
-            select(SegregationBatch)
-            .options(joinedload(SegregationBatch.items))
-            .where(SegregationBatch.batch_number == batch_number.strip())
-        )
-        return self.db.scalars(stmt).unique().first()
 
     def get_with_items(self, id: uuid.UUID) -> Optional[SegregationBatch]:
         stmt = (
@@ -213,14 +197,6 @@ class MaterialIssueRepository(BaseRepository[MaterialIssue]):
     def __init__(self, db: Session):
         super().__init__(MaterialIssue, db)
 
-    def get_by_issue_number(self, issue_number: str) -> Optional[MaterialIssue]:
-        stmt = (
-            select(MaterialIssue)
-            .options(joinedload(MaterialIssue.items))
-            .where(MaterialIssue.issue_number == issue_number.strip())
-        )
-        return self.db.scalars(stmt).unique().first()
-
     def get_with_items(self, id: uuid.UUID) -> Optional[MaterialIssue]:
         stmt = (
             select(MaterialIssue)
@@ -244,10 +220,6 @@ class MaterialIssueRepository(BaseRepository[MaterialIssue]):
 class StockAdjustmentRepository(BaseRepository[StockAdjustment]):
     def __init__(self, db: Session):
         super().__init__(StockAdjustment, db)
-
-    def get_by_number(self, adjustment_number: str) -> Optional[StockAdjustment]:
-        stmt = select(StockAdjustment).where(StockAdjustment.adjustment_number == adjustment_number.strip())
-        return self.db.scalars(stmt).first()
 
     def list_adjustments(
         self,

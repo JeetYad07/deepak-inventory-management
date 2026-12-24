@@ -137,10 +137,6 @@ class WorkerPaymentRepository(BaseRepository[WorkerPayment]):
     def __init__(self, db: Session):
         super().__init__(WorkerPayment, db)
 
-    def get_by_payment_number(self, payment_number: str) -> Optional[WorkerPayment]:
-        stmt = select(WorkerPayment).where(WorkerPayment.payment_number == payment_number.strip())
-        return self.db.scalars(stmt).first()
-
     def list_by_worker(self, worker_id: uuid.UUID, skip: int = 0, limit: int = 100) -> List[WorkerPayment]:
         stmt = (
             select(WorkerPayment)

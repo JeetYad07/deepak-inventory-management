@@ -17,14 +17,6 @@ class ProductionRepository(BaseRepository[ProductionBatch]):
     def __init__(self, db: Session):
         super().__init__(ProductionBatch, db)
 
-    def get_by_batch_number(self, batch_number: str) -> Optional[ProductionBatch]:
-        stmt = (
-            select(ProductionBatch)
-            .options(joinedload(ProductionBatch.quality_records))
-            .where(ProductionBatch.batch_number == batch_number.strip())
-        )
-        return self.db.scalars(stmt).unique().first()
-
     def get_with_quality(self, id: uuid.UUID) -> Optional[ProductionBatch]:
         stmt = (
             select(ProductionBatch)
@@ -74,10 +66,6 @@ class ProductionRepository(BaseRepository[ProductionBatch]):
 class PackingRepository(BaseRepository[PackingRecord]):
     def __init__(self, db: Session):
         super().__init__(PackingRecord, db)
-
-    def get_by_packing_number(self, packing_number: str) -> Optional[PackingRecord]:
-        stmt = select(PackingRecord).where(PackingRecord.packing_number == packing_number.strip())
-        return self.db.scalars(stmt).first()
 
     def list_records(
         self,

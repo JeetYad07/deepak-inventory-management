@@ -33,6 +33,7 @@ from app.models.daily_work import (
     WorkRate,
     WorkerPayment,
 )
+from app.models.numbering import NumberSequence
 from app.models.production import (
     PackingRecord,
     ProductionBatch,
@@ -75,4 +76,5 @@ __all__ = [
     "ProductionBatchStatus",
     "QualityRecord",
     "PackingRecord",
+    "NumberSequence",
 ]
