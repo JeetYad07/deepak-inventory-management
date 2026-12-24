@@ -1,13 +1,15 @@
+import { text as texts } from "./language";
+
 /** Rows with a quantity above zero, exactly as typed. */
 export function filledRows(values: Record<string, string>): [string, string][] {
   const rows: [string, string][] = [];
   for (const [id, raw] of Object.entries(values)) {
     const text = raw.trim();
     if (!text) continue;
-    if (!/^\d*\.?\d+$/.test(text)) throw new Error(`"${text}" is not a quantity. Use numbers only.`);
+    if (!/^\d*\.?\d+$/.test(text)) throw new Error(texts().notANumber(text));
     if (Number(text) > 0) rows.push([id, text]);
   }
-  if (rows.length === 0) throw new Error("Enter at least one quantity.");
+  if (rows.length === 0) throw new Error(texts().enterQuantity);
   return rows;
 }
 
@@ -20,8 +22,8 @@ export function errorText(body: unknown, status: number): string {
     return field === undefined ? msg : `${field}: ${msg}`;
   }
   // The proxy answers with these when nothing is listening behind it
-  if ([502, 503, 504].includes(status)) return "Cannot reach the server. Check that the backend is running, then try again.";
-  return `The server could not complete this (error ${status}). Try again in a moment.`;
+  if ([502, 503, 504].includes(status)) return texts().serverDown;
+  return texts().serverFailed(status);
 }
 
 export function localDate(date = new Date()): string {

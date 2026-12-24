@@ -1,4 +1,6 @@
 import { errorText } from "./helpers";
+import { getLanguage, text } from "./language";
+import { translateServerError } from "./serverErrors";
 
 const TOKEN_KEY = "factory-register-token";
 
@@ -24,13 +26,13 @@ export async function api<T>(method: "GET" | "POST" | "PUT", path: string, body?
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new Error("No connection to the server. Check the internet or Wi-Fi, then try again.");
+    throw new Error(text().noConnection);
   }
   const data = await response.json().catch(() => null);
   if (response.status === 401 && token) {
     clearToken();
     onSignedOut();
   }
-  if (!response.ok) throw new Error(errorText(data, response.status));
+  if (!response.ok) throw new Error(translateServerError(errorText(data, response.status), getLanguage()));
   return data as T;
 }

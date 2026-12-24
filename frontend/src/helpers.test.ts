@@ -1,5 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { errorText, filledRows, formatNumber, groupBy, localDate, piecesToCheck } from "./helpers";
+import { setLanguage } from "./language";
+
+beforeEach(() => setLanguage("en"));
 
 describe("filledRows", () => {
   it("keeps only the rows with a quantity, as typed", () => {
