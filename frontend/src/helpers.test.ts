@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { errorText, filledRows, formatNumber, groupBy, localDate, piecesToCheck } from "./helpers";
+import { allUsed, errorText, filledRows, formatNumber, groupBy, localDate, piecesToCheck } from "./helpers";
 import { setLanguage } from "./language";
 
 beforeEach(() => setLanguage("en"));
@@ -52,4 +52,13 @@ it("leaves rework and pending pieces open for the next check", () => {
 it("groups rows in the order they first appear", () => {
   const rows = [{ k: "b", n: 1 }, { k: "a", n: 2 }, { k: "b", n: 3 }];
   expect(groupBy(rows, (r) => r.k)).toEqual([["b", [rows[0], rows[2]]], ["a", [rows[1]]]]);
+});
+
+it("marks everything a worker still holds as used, and nothing else", () => {
+  const items = [
+    { material_issue_item_id: "a", outstanding: "40.000" },
+    { material_issue_item_id: "b", outstanding: "0.000" },
+    { material_issue_item_id: "c", outstanding: "2.500" },
+  ];
+  expect(allUsed(items)).toEqual({ "a|CONSUMPTION": "40", "c|CONSUMPTION": "2.5" });
 });

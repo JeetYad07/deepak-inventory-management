@@ -1,4 +1,5 @@
 import { text as texts } from "./language";
+import type { HeldItem } from "./types";
 
 /** Rows with a quantity above zero, exactly as typed. */
 export function filledRows(values: Record<string, string>): [string, string][] {
@@ -66,4 +67,13 @@ export function groupBy<T>(rows: T[], key: (row: T) => string): [string, T[]][] 
     else groups.set(key(row), [row]);
   }
   return [...groups];
+}
+
+/** Take back quantities for "everything was used". Replaces whatever was typed, so totals never exceed what is held. */
+export function allUsed(items: Pick<HeldItem, "material_issue_item_id" | "outstanding">[]): Record<string, string> {
+  return Object.fromEntries(
+    items
+      .filter((i) => Number(i.outstanding) > 0)
+      .map((i) => [`${i.material_issue_item_id}|CONSUMPTION`, String(Number(i.outstanding))]),
+  );
 }

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { api } from "../api";
-import { filledRows, formatDate, formatNumber, groupBy, localDate, round3 } from "../helpers";
+import { allUsed, filledRows, formatDate, formatNumber, groupBy, localDate, round3 } from "../helpers";
 import { useLoad, useMasters, useSave } from "../hooks";
 import { useText } from "../language";
 import type { HeldItem, RecipeItem, SegregationBatch, Stock } from "../types";
@@ -164,6 +164,11 @@ function HeldIssue(props: { issueId: string; items: HeldItem[]; onSaved: () => v
           return t.material.backSaved;
         }}
       >
+        <div className="buttons">
+          <button type="button" onClick={() => setQuantities(allUsed(props.items))}>
+            {t.material.allUsed}
+          </button>
+        </div>
         {props.items.map((item) => (
           <fieldset key={item.material_issue_item_id} className="ruled">
             <legend>
