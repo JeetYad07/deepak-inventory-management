@@ -85,6 +85,15 @@ class DailyWorkService:
                 detail=f"The same {label} appears more than once in this request."
             )
 
+    def _load_by_id(self, model, ids: List[uuid.UUID]) -> dict:
+        return {row.id: row for row in self.db.scalars(select(model).where(model.id.in_(ids)))}
+
+    def _save_entries(self, entries: List[DailyWorkEntry]) -> List[DailyWorkEntryResponse]:
+        self.db.flush()
+        ids = [entry.id for entry in entries]
+        self.db.commit()
+        return [self._to_response_dto(e) for e in self.work_repo.get_many_with_names(ids)]
+
     def record_worker_wise(self, data: WorkerWiseRequest, created_by_id: uuid.UUID) -> List[DailyWorkEntryResponse]:
         worker = self.db.get(Worker, data.worker_id)
         if not worker:
@@ -101,33 +110,34 @@ class DailyWorkService:
 
         self._reject_repeats([op.work_type_id for op in data.entries], "operation")
 
+        # Loaded together, so the number of queries does not grow with the number of operations
+        work_type_ids = [op.work_type_id for op in data.entries]
+        work_types = self._load_by_id(WorkType, work_type_ids)
+        already_recorded = {
+            e.work_type_id
+            for e in self.work_repo.list_existing(
+                [data.worker_id], work_type_ids, data.product_id, data.product_size_id, data.work_date
+            )
+        }
+        rates = self.rate_repo.get_applicable_rates(
+            work_type_ids, data.work_date, data.product_id, data.product_size_id
+        )
+
         created_entries: List[DailyWorkEntry] = []
         for op in data.entries:
-            wt = self.db.get(WorkType, op.work_type_id)
+            wt = work_types.get(op.work_type_id)
             if not wt:
                 raise HTTPException(status_code=404, detail=f"Work type {op.work_type_id} not found.")
 
             # Duplicate protection
-            existing = self.work_repo.get_by_combination(
-                worker_id=data.worker_id,
-                product_id=data.product_id,
-                product_size_id=data.product_size_id,
-                work_type_id=op.work_type_id,
-                work_date=data.work_date,
-            )
-            if existing:
+            if wt.id in already_recorded:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail=f"Work entry already exists for worker '{worker.name}' on {data.work_date} for operation '{wt.name}'."
                 )
 
             # Applicable rate lookup
-            applicable_rate = self.rate_repo.get_applicable_rate(
-                work_type_id=op.work_type_id,
-                on_date=data.work_date,
-                product_id=data.product_id,
-                product_size_id=data.product_size_id,
-            )
+            applicable_rate = rates.get(wt.id)
             if applicable_rate is None:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
@@ -152,8 +162,7 @@ class DailyWorkService:
             self.db.add(entry)
             created_entries.append(entry)
 
-        self.db.commit()
-        return [self._to_response_dto(e) for e in created_entries]
+        return self._save_entries(created_entries)
 
     def record_operation_wise(self, data: OperationWiseRequest, created_by_id: uuid.UUID) -> List[DailyWorkEntryResponse]:
         wt = self.db.get(WorkType, data.work_type_id)
@@ -167,12 +176,9 @@ class DailyWorkService:
         if not size or size.product_id != data.product_id:
             raise HTTPException(status_code=400, detail="Invalid product size for this product.")
 
-        applicable_rate = self.rate_repo.get_applicable_rate(
-            work_type_id=data.work_type_id,
-            on_date=data.work_date,
-            product_id=data.product_id,
-            product_size_id=data.product_size_id,
-        )
+        applicable_rate = self.rate_repo.get_applicable_rates(
+            [data.work_type_id], data.work_date, data.product_id, data.product_size_id
+        ).get(data.work_type_id)
         if applicable_rate is None:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -181,23 +187,26 @@ class DailyWorkService:
 
         self._reject_repeats([item.worker_id for item in data.entries], "worker")
 
+        # Loaded together, so the number of queries does not grow with the number of workers
+        worker_ids = [item.worker_id for item in data.entries]
+        workers = self._load_by_id(Worker, worker_ids)
+        already_recorded = {
+            e.worker_id
+            for e in self.work_repo.list_existing(
+                worker_ids, [data.work_type_id], data.product_id, data.product_size_id, data.work_date
+            )
+        }
+
         created_entries: List[DailyWorkEntry] = []
         for w_item in data.entries:
-            worker = self.db.get(Worker, w_item.worker_id)
+            worker = workers.get(w_item.worker_id)
             if not worker:
                 raise HTTPException(status_code=404, detail=f"Worker {w_item.worker_id} not found.")
             if worker.status != WorkerStatus.ACTIVE:
                 raise HTTPException(status_code=400, detail=f"Cannot record work for inactive worker '{worker.name}'.")
 
             # Duplicate protection
-            existing = self.work_repo.get_by_combination(
-                worker_id=w_item.worker_id,
-                product_id=data.product_id,
-                product_size_id=data.product_size_id,
-                work_type_id=data.work_type_id,
-                work_date=data.work_date,
-            )
-            if existing:
+            if worker.id in already_recorded:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail=f"Work entry already exists for worker '{worker.name}' on {data.work_date} for operation '{wt.name}'."
@@ -221,8 +230,7 @@ class DailyWorkService:
             self.db.add(entry)
             created_entries.append(entry)
 
-        self.db.commit()
-        return [self._to_response_dto(e) for e in created_entries]
+        return self._save_entries(created_entries)
 
     def get_entry(self, entry_id: uuid.UUID) -> DailyWorkEntryResponse:
         entry = self.work_repo.get(entry_id)

@@ -38,7 +38,7 @@ class ProductRepository(BaseRepository[Product]):
         stmt = select(Product).options(joinedload(Product.sizes))
         if active_only:
             stmt = stmt.where(Product.is_active == True)
-        stmt = stmt.offset(skip).limit(limit)
+        stmt = stmt.order_by(Product.name, Product.id).offset(skip).limit(limit)
         return list(self.db.scalars(stmt).unique().all())
 
     def get_size_by_name(self, product_id: uuid.UUID, size_name: str) -> Optional[ProductSize]:
@@ -83,7 +83,7 @@ class ComponentRepository(BaseRepository[Component]):
         stmt = select(Component)
         if active_only:
             stmt = stmt.where(Component.is_active == True)
-        stmt = stmt.offset(skip).limit(limit)
+        stmt = stmt.order_by(Component.name, Component.id).offset(skip).limit(limit)
         return list(self.db.scalars(stmt).all())
 
 
@@ -99,7 +99,7 @@ class WorkerRepository(BaseRepository[Worker]):
         stmt = select(Worker)
         if status:
             stmt = stmt.where(Worker.status == status)
-        stmt = stmt.offset(skip).limit(limit)
+        stmt = stmt.order_by(Worker.name, Worker.id).offset(skip).limit(limit)
         return list(self.db.scalars(stmt).all())
 
 
@@ -115,5 +115,5 @@ class WorkTypeRepository(BaseRepository[WorkType]):
         stmt = select(WorkType)
         if active_only:
             stmt = stmt.where(WorkType.is_active == True)
-        stmt = stmt.offset(skip).limit(limit)
+        stmt = stmt.order_by(WorkType.name, WorkType.id).offset(skip).limit(limit)
         return list(self.db.scalars(stmt).all())

@@ -486,32 +486,43 @@ class ReportsService:
         self,
         worker_id: Optional[uuid.UUID] = None,
     ) -> List[WorkerEarningsSummaryItem]:
-        workers_stmt = select(Worker).order_by(Worker.name)
+        # Summed per worker before joining, so entries and payments never multiply each other
+        earned = (
+            select(DailyWorkEntry.worker_id, func.sum(DailyWorkEntry.amount).label("total"))
+            .group_by(DailyWorkEntry.worker_id)
+        )
+        paid = (
+            select(WorkerPayment.worker_id, func.sum(WorkerPayment.amount).label("total"))
+            .group_by(WorkerPayment.worker_id)
+        )
         if worker_id:
-            workers_stmt = workers_stmt.where(Worker.id == worker_id)
-        workers = list(self.db.scalars(workers_stmt).all())
+            earned = earned.where(DailyWorkEntry.worker_id == worker_id)
+            paid = paid.where(WorkerPayment.worker_id == worker_id)
+        earned, paid = earned.subquery(), paid.subquery()
 
-        results = []
-        for w in workers:
-            earned_stmt = select(func.coalesce(func.sum(DailyWorkEntry.amount), Decimal("0.00"))).where(
-                DailyWorkEntry.worker_id == w.id
+        stmt = (
+            select(
+                Worker.id,
+                Worker.worker_code,
+                Worker.name,
+                func.coalesce(earned.c.total, Decimal("0.00")).label("total_earned"),
+                func.coalesce(paid.c.total, Decimal("0.00")).label("total_paid"),
             )
-            total_earned = self.db.scalar(earned_stmt) or Decimal("0.00")
+            .outerjoin(earned, Worker.id == earned.c.worker_id)
+            .outerjoin(paid, Worker.id == paid.c.worker_id)
+            .order_by(Worker.name, Worker.id)
+        )
+        if worker_id:
+            stmt = stmt.where(Worker.id == worker_id)
 
-            paid_stmt = select(func.coalesce(func.sum(WorkerPayment.amount), Decimal("0.00"))).where(
-                WorkerPayment.worker_id == w.id
+        return [
+            WorkerEarningsSummaryItem(
+                worker_id=r.id,
+                worker_code=r.worker_code,
+                worker_name=r.name,
+                total_earned=r.total_earned,
+                total_paid=r.total_paid,
+                outstanding_balance=r.total_earned - r.total_paid,
             )
-            total_paid = self.db.scalar(paid_stmt) or Decimal("0.00")
-            balance = total_earned - total_paid
-
-            results.append(
-                WorkerEarningsSummaryItem(
-                    worker_id=w.id,
-                    worker_code=w.worker_code,
-                    worker_name=w.name,
-                    total_earned=total_earned,
-                    total_paid=total_paid,
-                    outstanding_balance=balance,
-                )
-            )
-        return results
+            for r in self.db.execute(stmt)
+        ]

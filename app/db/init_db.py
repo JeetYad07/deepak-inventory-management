@@ -128,8 +128,7 @@ def init_db(db: Session) -> None:
             wt = wt_repo.create(wt)
             logger.info(f"Created initial work type: {name}")
 
-        existing_rate = rate_repo.get_applicable_rate(wt.id, on_date=date.today())
-        if existing_rate is None:
+        if wt.id not in rate_repo.get_applicable_rates([wt.id], on_date=date.today()):
             new_rate = WorkRate(
                 work_type_id=wt.id,
                 rate=default_rate,

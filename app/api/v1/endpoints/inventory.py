@@ -51,6 +51,7 @@ def get_component_stocks(
     if component_id:
         stmt = stmt.where(ComponentStock.component_id == component_id)
 
+    stmt = stmt.order_by(Product.name, ProductSize.size_name, Component.name, ComponentStock.id)
     stmt = stmt.offset(skip).limit(limit)
     rows = db.execute(stmt).all()
 
@@ -128,7 +129,7 @@ def get_stock_transactions(
     skip: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=1000),
 ) -> List[StockTransactionResponse]:
-    stmt = select(StockTransaction).order_by(StockTransaction.transaction_date.desc())
+    stmt = select(StockTransaction).order_by(StockTransaction.transaction_date.desc(), StockTransaction.id)
     if product_id:
         stmt = stmt.where(StockTransaction.product_id == product_id)
     if product_size_id:

@@ -236,6 +236,7 @@ Base URL: `/api/v1`
    ```bash
    cp .env.example .env
    ```
+   For production, set `ENVIRONMENT=production`, a private `SECRET_KEY`, your own seed passwords and your website in `CORS_ORIGINS`. The app refuses to start in production with the example values.
 2. Start the database and API containers:
    ```bash
    docker-compose up --build -d
@@ -257,7 +258,7 @@ Base URL: `/api/v1`
    ```
 2. Install dependencies:
    ```bash
-   pip install -r requirements.txt
+   pip install -r requirements-dev.txt
    ```
 3. Configure environment variables in `.env`:
    ```bash
@@ -283,12 +284,12 @@ Base URL: `/api/v1`
 
 ## 6. Seed Credentials
 
-The database initialization script (`scripts/seed_db.py`) sets up two initial users:
+`scripts/seed_db.py` creates one OWNER and one SUPERVISOR account from these `.env` values:
 
-| Role | Email | Password |
-|---|---|---|
-| **OWNER** | `owner@manufacturing.com` | `AdminOwnerPassword123!` |
-| **SUPERVISOR** | `supervisor@manufacturing.com` | `SupervisorPassword123!` |
+- `FIRST_SUPERUSER_EMAIL` and `FIRST_SUPERUSER_PASSWORD` (OWNER)
+- `FIRST_SUPERVISOR_EMAIL` and `FIRST_SUPERVISOR_PASSWORD` (SUPERVISOR)
+
+Set your own passwords before seeding; changing them later in `.env` does not change existing accounts.
 
 ---
 
