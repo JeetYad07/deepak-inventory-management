@@ -22,6 +22,43 @@ export function Field({ label, children }: { label: string; children: ReactNode 
   );
 }
 
+export function TextField(props: { label: string; value: string; onChange: (v: string) => void; maxLength?: number }) {
+  return (
+    <Field label={props.label}>
+      <input
+        type="text"
+        required
+        maxLength={props.maxLength ?? 255}
+        autoComplete="off"
+        value={props.value}
+        onChange={(e) => props.onChange(e.target.value)}
+      />
+    </Field>
+  );
+}
+
+export function SearchField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const t = useText();
+  return (
+    <input
+      type="search"
+      className="search"
+      aria-label={t.work.search}
+      placeholder={t.work.search}
+      autoComplete="off"
+      enterKeyHint="search"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      onKeyDown={(e) => {
+        // Enter closes the keyboard; it must not save the form
+        if (e.key !== "Enter") return;
+        e.preventDefault();
+        e.currentTarget.blur();
+      }}
+    />
+  );
+}
+
 export function LoginNameField(props: {
   label?: string;
   value: string;
@@ -86,6 +123,7 @@ export function DateField({ label, value, onChange }: { label: string; value: st
   );
 }
 
+/** A value that is no longer offered shows as not chosen, and the form then asks for a choice. */
 export function Picker(props: {
   label: string;
   value: string;
@@ -93,9 +131,10 @@ export function Picker(props: {
   options: { id: string; name: string }[];
 }) {
   const t = useText();
+  const offered = props.options.some((o) => o.id === props.value);
   return (
     <Field label={props.label}>
-      <select required value={props.value} onChange={(e) => props.onChange(e.target.value)}>
+      <select required value={offered ? props.value : ""} onChange={(e) => props.onChange(e.target.value)}>
         <option value="" disabled>
           {t.choose}
         </option>
@@ -112,9 +151,10 @@ export function Picker(props: {
 export function SizePicker({ value, onChange }: { value: string; onChange: (id: string) => void }) {
   const { products } = useMasters();
   const t = useText();
+  const offered = products.some((p) => p.is_active && p.sizes.some((s) => s.is_active && s.id === value));
   return (
     <Field label={t.productAndSize}>
-      <select required value={value} onChange={(e) => onChange(e.target.value)}>
+      <select required value={offered ? value : ""} onChange={(e) => onChange(e.target.value)}>
         <option value="" disabled>
           {t.choose}
         </option>
@@ -240,16 +280,21 @@ export function Loaded<T>(props: {
 }) {
   const { data, error, reload } = props.from;
   const t = useText();
-  if (error)
-    return (
-      <div className="notice error">
-        {error}{" "}
-        <button type="button" className="link" onClick={reload}>
-          {t.tryAgain}
-        </button>
-      </div>
-    );
-  if (!data) return <p className="quiet">{t.loading}</p>;
-  if (data.length === 0) return <p className="quiet">{props.empty}</p>;
-  return <>{props.children(data)}</>;
+  const content = () => {
+    if (!data) return error ? null : <p className="quiet">{t.loading}</p>;
+    return data.length === 0 ? <p className="quiet">{props.empty}</p> : props.children(data);
+  };
+  return (
+    <>
+      {error && (
+        <div className="notice error">
+          {error}{" "}
+          <button type="button" className="link" onClick={reload}>
+            {t.tryAgain}
+          </button>
+        </div>
+      )}
+      {content()}
+    </>
+  );
 }

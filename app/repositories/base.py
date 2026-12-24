@@ -1,6 +1,6 @@
 from typing import Any, Generic, List, Optional, Type, TypeVar
 import uuid
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from app.models.base import Base
 
@@ -22,6 +22,16 @@ class BaseRepository(Generic[ModelType]):
     def get_all(self, skip: int = 0, limit: int = 100) -> List[ModelType]:
         stmt = select(self.model).offset(skip).limit(limit)
         return list(self.db.scalars(stmt).all())
+
+    def count(self) -> int:
+        return self.db.scalar(select(func.count()).select_from(self.model))
+
+    def name_in_use(self, name: str, except_id: Optional[uuid.UUID] = None) -> bool:
+        """Whether a switched-on row has this name, ignoring capitals."""
+        stmt = select(self.model.id).where(self.model.is_active, func.lower(self.model.name) == name.lower())
+        if except_id:
+            stmt = stmt.where(self.model.id != except_id)
+        return self.db.scalars(stmt.limit(1)).first() is not None
 
     def create(self, obj_in: ModelType) -> ModelType:
         self.db.add(obj_in)

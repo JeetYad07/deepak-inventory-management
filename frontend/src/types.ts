@@ -1,13 +1,34 @@
 export type Size = { id: string; size_name: string; is_active: boolean; piece_weight_grams: string | null };
 export type Product = { id: string; name: string; is_active: boolean; sizes: Size[] };
-export type Component = { id: string; name: string; default_unit: string };
+export type Component = { id: string; name: string; default_unit: string; is_active: boolean };
 export type Worker = { id: string; name: string; worker_code: string };
 export type WorkType = { id: string; name: string };
+export type SetupWorker = Worker & { phone: string | null; status: "ACTIVE" | "INACTIVE" };
+export type SetupWorkType = WorkType & { is_active: boolean };
+export type WorkRate = {
+  id: string;
+  work_type_id: string;
+  product_id: string | null;
+  product_size_id: string | null;
+  rate: string;
+  effective_from: string;
+  is_active: boolean;
+  created_at: string;
+};
+export type SetupSummary = {
+  workers: number;
+  materials: number;
+  products: number;
+  work_types: number;
+  sizes_without_materials: string[];
+  work_types_without_rate: string[];
+};
 export type Supervisor = { id: string; full_name: string; username: string | null; email: string | null };
 export type User = { full_name: string; username: string | null; email: string | null; role: "OWNER" | "SUPERVISOR" };
 
 export type WorkEntry = {
   id: string;
+  worker_id: string;
   worker_name: string;
   product_name: string;
   size_name: string;
@@ -89,6 +110,7 @@ export type Adjustment = {
 
 export type EarningsRow = {
   worker_id: string;
+  worker_code: string;
   worker_name: string;
   total_earned: string;
   total_paid: string;

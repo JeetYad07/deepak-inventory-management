@@ -3,6 +3,7 @@ import { api } from "../api";
 import { filledRows, formatDate, formatNumber, formatRupees, localDate } from "../helpers";
 import { useLoad, useSave } from "../hooks";
 import { useText } from "../language";
+import { labelSameNames } from "../lists";
 import type { Earnings, EarningsRow, Payment } from "../types";
 import { Line, Loaded, Picker, QuantityLine, SaveForm } from "../ui";
 
@@ -17,7 +18,7 @@ export function Wages() {
       <h1>{t.wages.title}</h1>
       <Loaded from={report} empty={t.wages.noWorkers}>
         {(rows) =>
-          rows.map((w) => {
+          labelSameNames(rows.map((r) => ({ ...r, name: r.worker_name }))).map((w) => {
             const balance = Number(w.outstanding_balance);
             return (
               <section key={w.worker_id} className="entry">
@@ -28,7 +29,7 @@ export function Wages() {
                   onClick={() => setOpenId(openId === w.worker_id ? "" : w.worker_id)}
                 >
                   <span className="line-name">
-                    {w.worker_name}
+                    {w.name}
                     <small>
                       {t.wages.earnedPaid(formatRupees(w.total_earned), formatRupees(w.total_paid))}
                     </small>

@@ -22,6 +22,9 @@ export function Account({ onSignOut }: { onSignOut: () => void }) {
       </button>
       {user.role === "OWNER" && (
         <>
+          <a className="primary button" href="#/setup">
+            {t.setup.title}
+          </a>
           <h2>{t.account.supervisorLogin}</h2>
           <SupervisorLogin />
           <h2>{t.account.myName}</h2>

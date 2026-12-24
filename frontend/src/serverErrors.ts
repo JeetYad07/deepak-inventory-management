@@ -12,6 +12,20 @@ const MOVEMENT: Record<string, string> = { CONSUMPTION: "Laga", RETURN: "Wapas",
 
 export const RULES: Rule[] = [
   {
+    source: "This name is already used.",
+    match: /^This name is already used/,
+    say: () => "Yeh naam pehle se hai. Doosra naam likho.",
+  },
+  {
+    source: "A material's unit cannot be changed.",
+    match: /^A material's unit cannot be changed/,
+    say: () => "Maal ka naap badal nahi sakta. Isse band karo aur naya jodo.",
+  },
+  {
+    match: /^(?:name|size_name): String should have at least 1 character/,
+    say: () => "Naam likho.",
+  },
+  {
     source: "Too many wrong passwords. Try again in ",
     match: /^Too many wrong passwords\. Try again in (\d+) minute/,
     say: (minutes) => `Password bahut baar galat dala. ${minutes} minute baad phir se karo.`,

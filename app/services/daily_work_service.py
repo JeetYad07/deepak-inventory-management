@@ -22,6 +22,8 @@ from app.schemas.daily_work import (
     DailyWorkEntryResponse,
     DailyWorkEntryUpdate,
     OperationWiseRequest,
+    EndedRates,
+    OwnRateScope,
     WorkRateCreate,
     WorkRateUpdate,
     WorkerEarningsResponse,
@@ -52,7 +54,7 @@ class DailyWorkService:
                 raise HTTPException(status_code=404, detail="Product not found.")
         if data.product_size_id:
             size = self.db.get(ProductSize, data.product_size_id)
-            if not size:
+            if not size or size.product_id != data.product_id:
                 raise HTTPException(status_code=404, detail="Product size not found.")
 
         rate = WorkRate(
@@ -71,6 +73,9 @@ class DailyWorkService:
             raise HTTPException(status_code=404, detail="Work rate not found.")
         update_data = data.model_dump(exclude_unset=True)
         return self.rate_repo.update(rate, update_data)
+
+    def end_own_rates(self, data: OwnRateScope) -> EndedRates:
+        return EndedRates(ended=self.rate_repo.end_own_rates(**data.model_dump()))
 
     def list_work_rates(self, work_type_id: Optional[uuid.UUID] = None, active_only: bool = False) -> List[WorkRate]:
         return self.rate_repo.list_rates(work_type_id=work_type_id, active_only=active_only)

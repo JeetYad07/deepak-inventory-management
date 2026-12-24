@@ -200,7 +200,9 @@ Base URL: `/api/v1`
 | **Rates** | GET | `/work-rates` | Authenticated | List configured operation rates |
 | | POST | `/work-rates` | OWNER | Configure rate for operation |
 | | PUT | `/work-rates/{id}` | OWNER | Update work rate |
+| | POST | `/work-rates/end-own` | OWNER | Return a product or size to the normal rate |
 | | POST | `/worker-payments` | SUPERVISOR/OWNER | Record payment to worker |
+| **Factory Setup** | GET | `/setup/summary` | OWNER | Counts, and what is still missing |
 | **Processing** | POST | `/processing-batches` | SUPERVISOR/OWNER | Record machine raw input & output |
 | | GET | `/processing-batches` | Authenticated | List machine processing batches |
 | | GET | `/processing-batches/{id}` | Authenticated | Get batch with component outputs |
@@ -320,7 +322,9 @@ Every code it adds starts with `DEMO-`. Use a separate test database: the record
 
 The app opens in Hinglish. The **English** link at the top, and on the sign-in page, switches the language, and the phone remembers the choice. All wording is in `frontend/src/texts.ts`; translated server errors are in `frontend/src/serverErrors.ts`.
 
-A phone-friendly web app for daily entry lives in `frontend/`. It covers daily work, material, production, quality checks, packing, stock, corrections and wages. Products, workers, rates and recipes are still set up through the API docs at `/docs`.
+A phone-friendly web app for daily entry lives in `frontend/`. It covers daily work, material, production, quality checks, packing, stock, corrections and wages.
+
+Owners set the factory up under **Factory setup** on the account page: workers, materials, products with their sizes and the materials for one piece, and types of work with their rates. The page shows what is still missing. Codes are made automatically, and nothing is deleted, only switched off. A new rate applies from its start date, and work already saved keeps its old rate. Enter opening stock under **Stock > Corrections**.
 
 People sign in with a short login name, such as `ram`, or their email. Supervisors can use a 6-digit PIN; owners need at least 8 characters, not only digits. On the account page, behind the person icon at the top, an owner adds supervisors, changes their login names and sets new PINs. Everyone can change their own password there. A new password or PIN signs out that person's other phones.
 
