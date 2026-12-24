@@ -51,9 +51,33 @@ export function formatRupees(value: string | number): string {
   return Number(value).toLocaleString("en-IN", { style: "currency", currency: "INR" });
 }
 
+/** Paise only when there are any. For amounts someone may pay from. */
+export function formatBalance(value: number): string {
+  return Number.isInteger(value) ? formatWholeRupees(value) : formatRupees(value);
+}
+
+export function formatWholeRupees(value: string | number): string {
+  return Number(value).toLocaleString("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
+}
+
+/** For chart labels: 12.5K, 1.3L. Below 10,000 the number is shown in full. */
+export function formatShort(value: string | number): string {
+  const number = Number(value);
+  if (number < 10_000) return formatNumber(Math.round(number));
+  const tenths = (unit: number) => Math.round((number / unit) * 10) / 10;
+  if (tenths(1e3) < 100) return `${tenths(1e3)}K`;
+  if (tenths(1e5) < 100) return `${tenths(1e5)}L`;
+  return `${tenths(1e7)}Cr`;
+}
+
 export function formatDate(iso: string): string {
   const [year, month, day] = iso.slice(0, 10).split("-").map(Number);
   return new Date(year, month - 1, day).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+
+export function weekday(iso: string): string {
+  const [year, month, day] = iso.split("-").map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString("en-IN", { weekday: "short" });
 }
 
 /** Pieces neither accepted nor rejected yet. Rework counts as still open. */

@@ -78,7 +78,11 @@ def numbers(shown, *names):
 def test_an_empty_factory_shows_zeros(factory):
     shown = factory.today()
     assert shown.pop("day") == str(TODAY)
-    assert shown.pop("low_materials") == []
+    for part in ("low_materials", "materials", "products", "workers"):
+        assert shown.pop(part) == []
+    week = shown.pop("week")
+    assert [d["day"] for d in week] == [days_ago(ago) for ago in range(6, -1, -1)]
+    assert {Decimal(d[figure]) for d in week for figure in ("made", "rejected")} == {0}
     assert shown.pop("setup_unfinished") is True
     assert {Decimal(str(value)) for value in shown.values()} == {0}
 
@@ -146,6 +150,76 @@ def test_only_the_owner_sees_it(client, factory, supervisor_headers):
     factory.today(ago=-1, status=422)
 
 
+# --- The week ---
+def week(shown):
+    return [(d["day"], int(Decimal(d["made"])), int(Decimal(d["rejected"]))) for d in shown["week"]]
+
+
+def test_the_week_shows_made_and_failed_by_the_day_made(factory):
+    size = factory.size()
+    batch = factory.make(size, 100, ago=1)
+    factory.make(size, 10, ago=1)
+    factory.make(size, 30, ago=6)
+    factory.make(size, 99, ago=7)
+    factory.check(batch, 50, 5)
+    factory.check(batch, 20, 3)
+    shown = week(factory.today())
+    assert shown[0] == (days_ago(6), 30, 0)
+    assert shown[5] == (days_ago(1), 110, 8)
+    assert sum(made for _, made, _ in shown) == 140
+
+
+def test_the_week_stays_put_until_an_older_day_is_chosen(factory):
+    assert week(factory.today(ago=6))[-1][0] == str(TODAY)
+    for ago in (7, 10, 13):
+        assert week(factory.today(ago=ago))[-1][0] == days_ago(7)
+    assert week(factory.today(ago=14))[-1][0] == days_ago(14)
+
+
+def test_products_of_the_week_most_first(factory):
+    for number in range(1, 8):
+        factory.make(factory.size(f"P{number}"), number * 10, ago=number % 7)
+    factory.make(factory.size("Last week"), 500, ago=7)
+    shown = factory.today()
+    assert [(p["product_name"], int(Decimal(p["made"]))) for p in shown["products"]] == [
+        ("P7", 70), ("P6", 60), ("P5", 50), ("P4", 40), ("P3", 30),
+    ]
+    assert numbers(shown, "other_products_made") == [30]
+
+
+# --- Workers of the day ---
+def test_workers_of_the_day_with_what_they_are_owed(factory):
+    size, silai, press = factory.size(), factory.work_type("Silai", "10"), factory.work_type("Press", "1")
+    ram, shyam, away = (factory.add("/workers", name=name) for name in ("Ram", "Shyam", "Away"))
+    factory.work(size, ram, silai, 2)
+    factory.work(size, ram, press, 5)
+    factory.work(size, ram, silai, 10, ago=1)
+    factory.work(size, shyam, silai, 4)
+    factory.work(size, away, silai, 9, ago=1)
+    for worker, amount in ((ram, 20), (shyam, 100)):
+        factory.add("/worker-payments", worker_id=worker, amount=amount, payment_date=str(TODAY))
+    rows = factory.today()["workers"]
+    assert [(w["name"], Decimal(w["amount"]), Decimal(w["balance"])) for w in rows] == [("Shyam", 40, -60), ("Ram", 25, 105)]
+    assert all(w["worker_code"] for w in rows)
+
+
+def test_a_name_shared_with_any_other_worker_is_marked(factory):
+    size, silai = factory.size(), factory.work_type("Silai", "1")
+    for name in ("Ram", "Sita"):
+        factory.work(size, factory.add("/workers", name=name), silai, 1)
+    factory.add("/workers", name="ram")
+    assert {w["name"]: w["name_is_shared"] for w in factory.today()["workers"]} == {"Ram": True, "Sita": False}
+
+
+def test_only_the_five_who_earned_most_are_listed(factory):
+    size, silai = factory.size(), factory.work_type("Silai", "1")
+    for number in range(1, 8):
+        factory.work(size, factory.add("/workers", name=f"W{number}"), silai, number)
+    shown = factory.today()
+    assert [w["name"] for w in shown["workers"]] == ["W7", "W6", "W5", "W4", "W3"]
+    assert shown["workers_worked"] == 7
+
+
 # --- Material running low ---
 @pytest.fixture
 def cloth(factory):
@@ -183,7 +257,7 @@ def test_material_with_workers_counts(factory, cloth):
 
 
 def test_no_warning_without_recent_work(factory, cloth):
-    factory.make(factory.size("Too old", {cloth: "1"}), 20, ago=8)
+    factory.make(factory.size("Too old", {cloth: "1"}), 20, ago=31)
     factory.make(factory.size("Only today", {cloth: "1"}), 20)
     factory.make(factory.size("No materials"), 20, ago=1)
     for name in ("Size off", "Product off"):
@@ -192,6 +266,40 @@ def test_no_warning_without_recent_work(factory, cloth):
         path = f"/products/{size['product_id']}"
         factory.call("PUT", path if name == "Product off" else f"{path}/sizes/{size['product_size_id']}", {"is_active": False})
     assert factory.low() == []
+
+
+def test_a_size_that_ran_out_is_remembered_for_a_month(factory, cloth):
+    factory.make(factory.size(recipe={cloth: "1"}), 20, ago=30)
+    assert factory.low() == [("Kurta", "Cloth", 0)]
+
+
+def test_finished_runs_do_not_hide_what_is_running_out(factory, cloth):
+    for number in range(8):
+        factory.make(factory.size(f"Done{number}", {cloth: "1"}), 20, ago=25)
+    active = factory.size("Active", {cloth: "1"})
+    factory.make(active, 100, ago=1)
+    factory.count(active, cloth, 150)
+    shown = factory.today()
+    assert shown["materials"][0]["product_name"] == "Active"
+    assert len(shown["materials"]) == len(shown["low_materials"]) + shown["more_low"] == 9
+
+
+def test_enough_material_is_listed_but_not_as_low(factory, cloth):
+    size = factory.size(recipe={cloth: "1"})
+    factory.make(size, 20, ago=1)
+    factory.count(size, cloth, 130)
+    shown = factory.today()
+    [row] = shown["materials"]
+    assert (row["pieces_left"], Decimal(row["days_left"]), row["low"]) == (130, Decimal("6.5"), False)
+    assert shown["low_materials"] == []
+
+
+def test_almost_three_days_is_not_shown_as_three(factory, cloth):
+    size = factory.size(recipe={cloth: "1"})
+    factory.make(size, 100, ago=1)
+    factory.count(size, cloth, 299)
+    [row] = factory.today()["materials"]
+    assert (Decimal(row["days_left"]), row["low"]) == (Decimal("2.9"), True)
 
 
 def test_material_never_stocked_counts_as_none(factory, cloth):
