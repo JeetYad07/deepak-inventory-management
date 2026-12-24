@@ -15,6 +15,15 @@ export type WorkRate = {
   is_active: boolean;
   created_at: string;
 };
+export type SizeMaterial = {
+  product_size_id: string;
+  product_name: string;
+  size_name: string;
+  component_name: string;
+  pieces_left: number;
+  days_left: string;
+  low: boolean;
+};
 export type Dashboard = {
   day: string;
   made: string;
@@ -29,14 +38,19 @@ export type Dashboard = {
   setup_unfinished: boolean;
   sizes_without_materials: number;
   work_types_without_rate: number;
-  low_materials: {
-    product_size_id: string;
-    product_name: string;
-    size_name: string;
-    component_name: string;
-    pieces_left: number;
-    days_left: string;
+  workers: {
+    worker_id: string;
+    worker_code: string;
+    name: string;
+    name_is_shared: boolean;
+    amount: string;
+    balance: string;
   }[];
+  week: { day: string; made: string; rejected: string }[];
+  products: { product_id: string; product_name: string; made: string }[];
+  other_products_made: string;
+  materials: SizeMaterial[];
+  low_materials: SizeMaterial[];
   more_low: number;
 };
 export type SetupSummary = {
