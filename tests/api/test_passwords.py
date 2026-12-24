@@ -1,0 +1,130 @@
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from app.core.security import create_access_token, decode_access_token
+
+LOGIN = "/api/v1/auth/login"
+CHANGE = "/api/v1/auth/change-password"
+OLD = "SecretPassword123!"
+NEW = "neela-chai-pankha"
+
+
+def sign_in(client, user, password=OLD):
+    return client.post(LOGIN, json={"email": user.email, "password": password})
+
+
+def bearer(token):
+    return {"Authorization": f"Bearer {token}"}
+
+
+def works(client, headers):
+    return client.get("/api/v1/auth/me", headers=headers).status_code == 200
+
+
+def lifetime(token):
+    payload = decode_access_token(token)
+    return timedelta(seconds=payload["exp"] - payload["iat"])
+
+
+def test_supervisors_stay_signed_in_for_30_days_and_owners_for_8_hours(client, test_owner, test_supervisor):
+    assert lifetime(sign_in(client, test_supervisor).json()["access_token"]) == timedelta(days=30)
+    assert lifetime(sign_in(client, test_owner).json()["access_token"]) == timedelta(hours=8)
+
+
+def test_fifth_wrong_password_makes_the_email_wait(client, db, test_supervisor):
+    assert [sign_in(client, test_supervisor, "wrong").status_code for _ in range(4)] == [401] * 4
+    fifth = sign_in(client, test_supervisor, "wrong")
+    assert fifth.status_code == 429
+    assert fifth.json()["detail"] == "Too many wrong passwords. Try again in 15 minutes."
+    assert int(fifth.headers["Retry-After"]) == 15 * 60
+    assert sign_in(client, test_supervisor).status_code == 429
+
+    test_supervisor.locked_until = datetime.now(timezone.utc) - timedelta(seconds=1)
+    db.commit()
+    assert sign_in(client, test_supervisor, "wrong").status_code == 401
+    assert sign_in(client, test_supervisor).status_code == 200
+
+
+def test_waiting_does_not_disturb_signed_in_phones_or_other_people(client, test_owner, test_supervisor, supervisor_headers):
+    for _ in range(5):
+        sign_in(client, test_supervisor, "wrong")
+    assert works(client, supervisor_headers)
+    assert sign_in(client, test_owner).status_code == 200
+
+
+def test_a_correct_password_clears_earlier_mistakes(client, test_supervisor):
+    for _ in range(2):
+        for _ in range(4):
+            assert sign_in(client, test_supervisor, "wrong").status_code == 401
+        assert sign_in(client, test_supervisor).status_code == 200
+
+
+def test_swagger_login_has_the_same_limit(client, test_supervisor):
+    form = {"username": test_supervisor.email, "password": "wrong"}
+    codes = [client.post("/api/v1/auth/login-form", data=form).status_code for _ in range(5)]
+    assert codes == [401] * 4 + [429]
+
+
+def test_changing_the_password_keeps_this_phone_and_signs_out_the_others(client, test_supervisor):
+    this_phone = bearer(sign_in(client, test_supervisor).json()["access_token"])
+    other_phone = bearer(sign_in(client, test_supervisor).json()["access_token"])
+    changed = client.post(CHANGE, headers=this_phone, json={"current_password": OLD, "new_password": NEW})
+    assert changed.status_code == 200
+    assert works(client, bearer(changed.json()["access_token"]))
+    assert not works(client, other_phone)
+    assert sign_in(client, test_supervisor).status_code == 401
+    assert sign_in(client, test_supervisor, NEW).status_code == 200
+
+
+def test_tokens_from_before_this_feature_still_work(client, test_supervisor):
+    import jwt
+    from app.core.config import settings
+
+    payload = decode_access_token(create_access_token(str(test_supervisor.id), "SUPERVISOR"))
+    payload.pop("ver", None)
+    old = jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
+    assert works(client, bearer(old))
+
+
+def test_guessing_the_current_password_is_limited_without_signing_out(client, supervisor_headers):
+    body = {"current_password": "wrong", "new_password": NEW}
+    codes = [client.post(CHANGE, headers=supervisor_headers, json=body).status_code for _ in range(5)]
+    assert codes == [400] * 4 + [429]
+    assert works(client, supervisor_headers)
+
+
+@pytest.mark.parametrize(
+    "new, code",
+    [("short", 422), ("é" * 37, 422), (OLD, 400), ("SupervisorPassword123!", 422)],
+)
+def test_unsuitable_new_passwords_are_refused(client, supervisor_headers, new, code):
+    response = client.post(CHANGE, headers=supervisor_headers, json={"current_password": OLD, "new_password": new})
+    assert response.status_code == code
+
+
+def test_owner_sets_a_new_password_for_a_supervisor(client, owner_headers, test_supervisor):
+    phone = bearer(sign_in(client, test_supervisor).json()["access_token"])
+    for _ in range(5):
+        sign_in(client, test_supervisor, "wrong")
+    path = f"/api/v1/auth/users/{test_supervisor.id}/password"
+    assert client.post(path, headers=owner_headers, json={"new_password": NEW}).status_code == 200
+    assert not works(client, phone)
+    assert sign_in(client, test_supervisor, NEW).status_code == 200
+
+
+def test_only_owners_reset_and_only_supervisors_are_reset(client, owner_headers, supervisor_headers, test_owner, test_supervisor):
+    body = {"new_password": NEW}
+    path = "/api/v1/auth/users/{}/password"
+    assert client.post(path.format(test_supervisor.id), headers=supervisor_headers, json=body).status_code == 403
+    assert client.post(path.format(test_owner.id), headers=owner_headers, json=body).status_code == 400
+    missing = "00000000-0000-0000-0000-000000000000"
+    assert client.post(path.format(missing), headers=owner_headers, json=body).status_code == 404
+
+
+def test_owner_lists_supervisors(client, owner_headers, supervisor_headers, test_supervisor):
+    listed = client.get("/api/v1/auth/supervisors", headers=owner_headers)
+    assert test_supervisor.email in [u["email"] for u in listed.json()]
+    assert {u["role"] for u in listed.json()} == {"SUPERVISOR"}
+    assert "hashed_password" not in listed.text
+    assert client.get("/api/v1/auth/supervisors", headers=supervisor_headers).status_code == 403

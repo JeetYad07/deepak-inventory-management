@@ -2,7 +2,7 @@ import { useState } from "react";
 import { api, saveToken } from "../api";
 import { useSave } from "../hooks";
 import { useText } from "../language";
-import { Field, LanguageSwitch, SaveForm } from "../ui";
+import { Field, LanguageSwitch, PasswordField, SaveForm } from "../ui";
 
 export function Login({ onSignedIn }: { onSignedIn: () => void }) {
   const [email, setEmail] = useState("");
@@ -26,15 +26,7 @@ export function Login({ onSignedIn }: { onSignedIn: () => void }) {
         <Field label={t.email}>
           <input type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />
         </Field>
-        <Field label={t.password}>
-          <input
-            type="password"
-            required
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </Field>
+        <PasswordField label={t.password} value={password} onChange={setPassword} autoComplete="current-password" />
       </SaveForm>
       <LanguageSwitch />
     </div>

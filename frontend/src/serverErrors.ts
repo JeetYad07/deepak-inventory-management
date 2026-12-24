@@ -11,6 +11,35 @@ type Rule = {
 const MOVEMENT: Record<string, string> = { CONSUMPTION: "Laga", RETURN: "Wapas", SCRAP: "Kharab" };
 
 export const RULES: Rule[] = [
+  {
+    source: "Too many wrong passwords. Try again in ",
+    match: /^Too many wrong passwords\. Try again in (\d+) minute/,
+    say: (minutes) => `Password bahut baar galat dala. ${minutes} minute baad phir se karo.`,
+  },
+  {
+    source: "Current password is wrong.",
+    match: /^Current password is wrong/,
+    say: () => "Purana password galat hai.",
+  },
+  {
+    source: "The new password must be different from the current one.",
+    match: /^The new password must be different/,
+    say: () => "Naya password purane se alag rakho.",
+  },
+  {
+    source: "This password is a published example.",
+    match: /This password is a published example/,
+    say: () => "Yeh password sabko pata hai. Doosra rakho.",
+  },
+  {
+    source: "Password cannot be longer than 72 bytes.",
+    match: /Password cannot be longer than/,
+    say: () => "Password bahut lamba hai.",
+  },
+  {
+    match: /^new_password: String should have at least (\d+) characters/,
+    say: (least) => `Password kam se kam ${least} akshar ka rakho.`,
+  },
   { match: /^email: /, say: () => "Email sahi nahi hai." },
   {
     source: "A database error occurred while processing the request.",

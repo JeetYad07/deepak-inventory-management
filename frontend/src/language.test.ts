@@ -66,6 +66,15 @@ describe("server errors", () => {
     expect(translateServerError("email: value is not a valid email address: The part after the @-sign is not valid.", "hinglish")).toBe("Email sahi nahi hai.");
     expect(translateServerError("A database error occurred while processing the request.", "hinglish")).toBe("Kaam nahi hua. Thodi der baad phir se karo.");
   });
+  it("explains password problems", () => {
+    const say = (m: string) => translateServerError(m, "hinglish");
+    expect(say("Too many wrong passwords. Try again in 12 minutes.")).toBe("Password bahut baar galat dala. 12 minute baad phir se karo.");
+    expect(say("Current password is wrong.")).toBe("Purana password galat hai.");
+    expect(say("The new password must be different from the current one.")).toBe("Naya password purane se alag rakho.");
+    expect(say("new_password: String should have at least 8 characters")).toBe("Password kam se kam 8 akshar ka rakho.");
+    expect(say("new_password: Value error, Password cannot be longer than 72 bytes.")).toBe("Password bahut lamba hai.");
+    expect(say("new_password: Value error, This password is a published example. Choose another.")).toBe("Yeh password sabko pata hai. Doosra rakho.");
+  });
   it("leaves English alone", () => {
     expect(translateServerError(stock, "en")).toBe(stock);
   });

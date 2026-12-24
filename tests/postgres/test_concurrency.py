@@ -6,6 +6,7 @@ Everything happens in a temporary schema, which is dropped afterwards.
 import os
 import threading
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from decimal import Decimal
 
@@ -279,3 +280,24 @@ def test_simultaneous_packing_cannot_exceed_the_accepted_weight(sessions, factor
             factory.owner_id,
         )
         assert race(sessions, pack, pack) == [400, "ok"]
+
+
+def test_wrong_passwords_sent_together_are_all_counted(sessions):
+    from app.core.security import get_password_hash
+    from app.services.auth_service import AuthService
+
+    email = f"{uuid.uuid4().hex}@example.com"
+    with sessions() as db:
+        db.add(User(email=email, full_name="S", hashed_password=get_password_hash("right-password"), role=UserRole.SUPERVISOR))
+        db.commit()
+
+    def guess(_):
+        with sessions() as db:
+            try:
+                AuthService(db).login(email, "wrong")
+            except HTTPException as refused:
+                return refused.status_code
+
+    with ThreadPoolExecutor(8) as pool:
+        codes = sorted(pool.map(guess, range(8)))
+    assert codes == [401] * 4 + [429] * 4

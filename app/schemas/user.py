@@ -1,9 +1,22 @@
 import uuid
 from datetime import datetime
-from typing import Optional
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from typing import Annotated, Optional
+from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field
 
+from app.core.config import PUBLIC_PASSWORDS
 from app.models.user import UserRole
+
+
+def check_new_password(value: str) -> str:
+    # bcrypt reads no further than this
+    if len(value.encode("utf-8")) > 72:
+        raise ValueError("Password cannot be longer than 72 bytes.")
+    if value in PUBLIC_PASSWORDS:
+        raise ValueError("This password is a published example. Choose another.")
+    return value
+
+
+NewPassword = Annotated[str, Field(min_length=8), AfterValidator(check_new_password)]
 
 
 class UserBase(BaseModel):
@@ -16,15 +29,17 @@ class UserBase(BaseModel):
 class UserCreate(BaseModel):
     email: EmailStr
     full_name: str
-    password: str = Field(..., min_length=8)
+    password: NewPassword
     role: UserRole = UserRole.SUPERVISOR
 
-    @field_validator("password")
-    @classmethod
-    def password_fits_bcrypt(cls, value: str) -> str:
-        if len(value.encode("utf-8")) > 72:
-            raise ValueError("Password cannot be longer than 72 bytes.")
-        return value
+
+class PasswordChange(BaseModel):
+    current_password: str
+    new_password: NewPassword
+
+
+class PasswordReset(BaseModel):
+    new_password: NewPassword
 
 
 class UserUpdate(BaseModel):

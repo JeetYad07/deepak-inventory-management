@@ -1,5 +1,6 @@
-from typing import Annotated
-from fastapi import APIRouter, Depends, HTTPException, status
+import uuid
+from typing import Annotated, List
+from fastapi import APIRouter, Depends
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 
@@ -7,7 +8,7 @@ from app.core.dependencies import get_current_active_user, require_owner
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.token import LoginRequest, Token
-from app.schemas.user import UserCreate, UserResponse
+from app.schemas.user import PasswordChange, PasswordReset, UserCreate, UserResponse
 from app.services.auth_service import AuthService
 
 router = APIRouter()
@@ -51,3 +52,32 @@ def register_user(
     auth_service = AuthService(db)
     created_user = auth_service.create_user(user_in)
     return UserResponse.model_validate(created_user)
+
+
+@router.post("/change-password", response_model=Token, summary="Change your own password")
+def change_password(
+    data: PasswordChange,
+    current_user: Annotated[User, Depends(get_current_active_user)],
+    db: Annotated[Session, Depends(get_db)]
+) -> Token:
+    """Signs out every other phone. The returned token keeps this one signed in."""
+    return AuthService(db).change_password(current_user, data.current_password, data.new_password)
+
+
+@router.get("/supervisors", response_model=List[UserResponse], summary="List supervisors (Owner only)")
+def list_supervisors(
+    current_user: Annotated[User, Depends(require_owner)],
+    db: Annotated[Session, Depends(get_db)]
+) -> List[UserResponse]:
+    return [UserResponse.model_validate(user) for user in AuthService(db).list_supervisors()]
+
+
+@router.post("/users/{user_id}/password", response_model=UserResponse, summary="Set a supervisor's password (Owner only)")
+def reset_password(
+    user_id: uuid.UUID,
+    data: PasswordReset,
+    current_user: Annotated[User, Depends(require_owner)],
+    db: Annotated[Session, Depends(get_db)]
+) -> UserResponse:
+    """For a forgotten password. Signs the supervisor out of every phone."""
+    return UserResponse.model_validate(AuthService(db).reset_supervisor_password(user_id, data.new_password))

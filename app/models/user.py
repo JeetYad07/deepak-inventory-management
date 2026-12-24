@@ -1,5 +1,8 @@
 import enum
-from sqlalchemy import Boolean, Enum, String
+from datetime import datetime
+from typing import Optional
+
+from sqlalchemy import Boolean, DateTime, Enum, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, TimestampMixin
@@ -23,3 +26,7 @@ class User(Base, TimestampMixin):
         index=True
     )
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    # Raised when the password changes, which ends every older sign-in
+    token_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
+    failed_logins: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
+    locked_until: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)

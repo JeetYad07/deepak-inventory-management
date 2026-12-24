@@ -135,6 +135,22 @@ export const en = {
     rejected: "Rejected.",
   },
 
+  account: {
+    title: "Account",
+    show: "Show",
+    hide: "Hide",
+    change: "Change password",
+    current: "Current password",
+    next: "New password",
+    hint: "At least 8 characters. Four words are easy to remember, for example word-word-word-word.",
+    save: "Save password",
+    changed: "Password changed. Other phones are signed out.",
+    supervisorPassword: "Set a supervisor's password",
+    supervisor: "Supervisor",
+    noSupervisors: "No supervisors yet.",
+    supervisorChanged: (name: string) => `New password saved for ${name}. Their phones are signed out.`,
+  },
+
   wages: {
     title: "Wages",
     noWorkers: "No workers yet. The owner can add them.",
@@ -292,6 +308,22 @@ export const hinglish: Texts = {
     reject: "Mana karo",
     approved: "Manzoor ho gaya.",
     rejected: "Mana kar diya.",
+  },
+
+  account: {
+    title: "Mera account",
+    show: "Dikhao",
+    hide: "Chhupao",
+    change: "Password badlo",
+    current: "Purana password",
+    next: "Naya password",
+    hint: "Kam se kam 8 akshar. Chaar shabd yaad rakhna aasan hai, jaise shabd-shabd-shabd-shabd.",
+    save: "Password save karo",
+    changed: "Password badal gaya. Baaki phone se logout ho gaya.",
+    supervisorPassword: "Supervisor ka password",
+    supervisor: "Supervisor",
+    noSupervisors: "Abhi koi supervisor nahi hai.",
+    supervisorChanged: (name) => `${name} ka naya password save ho gaya. Unke phone se logout ho gaya.`,
   },
 
   wages: {

@@ -322,6 +322,13 @@ The app opens in Hinglish. The **English** link at the top, and on the sign-in p
 
 A phone-friendly web app for daily entry lives in `frontend/`. It covers daily work, material, production, quality checks, packing, stock, corrections and wages. Products, workers, rates and recipes are still set up through the API docs at `/docs`.
 
+Supervisors stay signed in for 30 days and owners for 8 hours. After five wrong passwords in a row, that email has to wait 15 minutes. The person icon at the top opens the account page, where anyone can change their own password and an owner can set a new one for a supervisor. Either signs out that person's other phones.
+
+If an owner forgets their password, set a new one from a computer. The script shows which database it is about to change:
+```bash
+DATABASE_URL='<database connection string>' python scripts/reset_password.py
+```
+
 It needs Node 22.12 or newer, with the backend running on port 8000:
 ```bash
 cd frontend

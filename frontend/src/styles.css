@@ -87,6 +87,33 @@ button {
   font-size: 1rem;
   white-space: nowrap;
 }
+.cover .account {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  color: #fff;
+  text-decoration: none;
+}
+.cover .account[aria-current] {
+  color: var(--haldi);
+}
+.password {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+.password .field {
+  flex: 1;
+  min-width: 0;
+}
+.password .link {
+  min-width: 4.5rem;
+  min-height: 3rem;
+  padding: 0;
+}
 .cover .user {
   display: none;
   overflow: hidden;

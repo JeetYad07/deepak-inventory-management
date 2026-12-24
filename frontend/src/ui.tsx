@@ -1,4 +1,4 @@
-import { useEffect, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useMasters, type useSave } from "./hooks";
 import { Tick } from "./icons";
 import { setLanguage, useLanguage, useText } from "./language";
@@ -19,6 +19,35 @@ export function Field({ label, children }: { label: string; children: ReactNode 
       <span>{label}</span>
       {children}
     </label>
+  );
+}
+
+export function PasswordField(props: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  autoComplete: "current-password" | "new-password";
+}) {
+  const [shown, setShown] = useState(false);
+  const t = useText();
+  return (
+    <div className="password">
+      <Field label={props.label}>
+        <input
+          type={shown ? "text" : "password"}
+          required
+          autoComplete={props.autoComplete}
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          value={props.value}
+          onChange={(e) => props.onChange(e.target.value)}
+        />
+      </Field>
+      <button type="button" className="link" aria-pressed={shown} onClick={() => setShown(!shown)}>
+        {shown ? t.account.hide : t.account.show}
+      </button>
+    </div>
   );
 }
 

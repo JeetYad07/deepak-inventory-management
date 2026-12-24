@@ -38,7 +38,8 @@ def get_current_user(
 
     user_repo = UserRepository(db)
     user = user_repo.get(user_uuid)
-    if not user:
+    # Tokens from before versions existed count as version 0
+    if not user or payload.get("ver", 0) != user.token_version:
         raise credentials_exception
     if not user.is_active:
         raise HTTPException(
