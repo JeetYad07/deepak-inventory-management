@@ -12,5 +12,9 @@ venv
 .idea
 .DS_Store
 tests
-frontend/node_modules
+**/node_modules
+.neon
+neon.ts
+/package.json
+/package-lock.json
 frontend/dist
