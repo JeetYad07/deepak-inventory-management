@@ -163,7 +163,7 @@ def test_reports_endpoints(
     # 4. Worker-wise productivity report
     worker_rep_res = client.get(
         f"/api/v1/reports/worker-wise-work?worker_id={master['worker_id']}",
-        headers=supervisor_headers,
+        headers=owner_headers,
     )
     assert worker_rep_res.status_code == 200
     worker_data = worker_rep_res.json()
@@ -216,7 +216,7 @@ def test_reports_endpoints(
     # 9. Worker earnings report
     earn_rep_res = client.get(
         f"/api/v1/reports/worker-earnings?worker_id={master['worker_id']}",
-        headers=supervisor_headers,
+        headers=owner_headers,
     )
     assert earn_rep_res.status_code == 200
     earn_data = earn_rep_res.json()

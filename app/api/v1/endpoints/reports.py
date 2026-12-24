@@ -4,7 +4,7 @@ from typing import Annotated, List, Optional
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
-from app.core.dependencies import get_current_active_user
+from app.core.dependencies import get_current_active_user, require_payer
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.reports import (
@@ -78,7 +78,7 @@ def get_size_wise_production_report(
 @router.get("/worker-wise-work", response_model=List[WorkerWiseWorkItem], summary="Worker productivity report")
 def get_worker_wise_work_report(
     db: Annotated[Session, Depends(get_db)],
-    current_user: Annotated[User, Depends(get_current_active_user)],
+    current_user: Annotated[User, Depends(require_payer)],
     worker_id: Optional[uuid.UUID] = Query(None),
     start_date: Optional[date] = Query(None),
     end_date: Optional[date] = Query(None),
@@ -154,7 +154,7 @@ def get_packing_report(
 @router.get("/worker-earnings", response_model=List[WorkerEarningsSummaryItem], summary="Worker earnings and payments report")
 def get_worker_earnings_report(
     db: Annotated[Session, Depends(get_db)],
-    current_user: Annotated[User, Depends(get_current_active_user)],
+    current_user: Annotated[User, Depends(require_payer)],
     worker_id: Optional[uuid.UUID] = Query(None),
 ) -> List[WorkerEarningsSummaryItem]:
     service = ReportsService(db)

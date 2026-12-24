@@ -102,6 +102,7 @@ class AuthService:
                 full_name=data.full_name.strip(),
                 hashed_password=get_password_hash(data.password),
                 role=UserRole.SUPERVISOR,
+                can_pay=data.can_pay,
             )
         )
 
@@ -111,6 +112,9 @@ class AuthService:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Supervisor not found.")
         if data.password is not None:
             self._require_suitable(data.password, user.role)
+        self._require_free(data.username, user)
+        if data.can_pay is not None:
+            user.can_pay = data.can_pay
         self.set_username(user, data.username)
         if data.password is not None:
             self.set_password(user, data.password)

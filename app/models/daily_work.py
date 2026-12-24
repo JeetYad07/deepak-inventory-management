@@ -151,3 +151,7 @@ class WorkerPayment(Base, TimestampMixin):
 
     worker = relationship("Worker")
     paid_by = relationship("User")
+
+    @property
+    def paid_by_name(self) -> str:
+        return self.paid_by.full_name

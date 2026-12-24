@@ -198,6 +198,8 @@ export const en = {
     pin: "PIN",
     newPin: "New PIN (leave empty to keep the old one)",
     saveLogin: "Save login",
+    canPay: "May pay workers",
+    canPayHint: "Sees every worker's wages and can record payments.",
     supervisorSaved: (name: string, login: string) => `Saved. ${name} signs in as ${login}.`,
   },
 
@@ -283,6 +285,7 @@ export const en = {
     noPayments: "No payments yet.",
     savePayment: "Save payment",
     paymentSaved: (amount: string) => `Payment of ${amount} saved.`,
+    recordedBy: (name: string) => `recorded by ${name}`,
     payNow: "Pay now",
     paidBy: "Paid by",
     CASH: "Cash",
@@ -493,6 +496,8 @@ export const hinglish: Texts = {
     pin: "PIN",
     newPin: "Naya PIN (purana rakhna hai to khaali chhodo)",
     saveLogin: "Login save karo",
+    canPay: "Karigar ko paisa de sakta hai",
+    canPayHint: "Sab karigar ka hisaab dikhega, aur payment save kar payega.",
     supervisorSaved: (name, login) => `Save ho gaya. ${name} ka login naam ${login} hai.`,
   },
 
@@ -578,6 +583,7 @@ export const hinglish: Texts = {
     noPayments: "Abhi koi paisa nahi diya.",
     savePayment: "Payment save karo",
     paymentSaved: (amount) => `${amount} ka payment save ho gaya.`,
+    recordedBy: (name) => `${name} ne likha`,
     payNow: "Abhi kitna paisa de rahe ho",
     paidBy: "Kaise diya",
     CASH: "Cash",

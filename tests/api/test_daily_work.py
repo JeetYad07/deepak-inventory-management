@@ -216,7 +216,7 @@ def test_scenario_9_worker_earnings_and_rate_immutability(
     )
 
     # Check earnings before rate update
-    earn_res1 = client.get(f"/api/v1/workers/{ram_id}/earnings", headers=supervisor_headers).json()
+    earn_res1 = client.get(f"/api/v1/workers/{ram_id}/earnings", headers=owner_headers).json()
     assert Decimal(str(earn_res1["total_earnings"])) == Decimal("250.00")
     assert Decimal(str(earn_res1["total_paid"])) == Decimal("0.00")
     assert Decimal(str(earn_res1["outstanding_balance"])) == Decimal("250.00")
@@ -238,7 +238,7 @@ def test_scenario_9_worker_earnings_and_rate_immutability(
     # Record partial payment of 150.00 to Ram
     pay_res = client.post(
         "/api/v1/worker-payments",
-        headers=supervisor_headers,
+        headers=owner_headers,
         json={
             "payment_number": "PAY-2026-001",
             "worker_id": ram_id,
@@ -251,7 +251,7 @@ def test_scenario_9_worker_earnings_and_rate_immutability(
     assert pay_res.status_code == 201
 
     # Verify updated earnings and outstanding balance = 250 - 150 = 100.00
-    earn_res2 = client.get(f"/api/v1/workers/{ram_id}/earnings", headers=supervisor_headers).json()
+    earn_res2 = client.get(f"/api/v1/workers/{ram_id}/earnings", headers=owner_headers).json()
     assert Decimal(str(earn_res2["total_earnings"])) == Decimal("250.00")
     assert Decimal(str(earn_res2["total_paid"])) == Decimal("150.00")
     assert Decimal(str(earn_res2["outstanding_balance"])) == Decimal("100.00")

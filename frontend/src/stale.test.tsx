@@ -15,7 +15,7 @@ const size = (id: string, is_active = true) => ({ id, size_name: id, is_active, 
 const cap: Product = { id: "cap", name: "Cap", is_active: true, sizes: [size("M"), size("L", false)] };
 const old: Product = { id: "old", name: "Old", is_active: false, sizes: [size("S")] };
 const masters: Masters = {
-  user: { full_name: "D", username: "d", email: null, role: "OWNER" },
+  user: { full_name: "D", username: "d", email: null, role: "OWNER", can_pay: false },
   products: [cap, old], components: [], workers: [], workTypes: [],
 };
 const inApp = (screen: React.ReactNode) => html(<MastersContext.Provider value={masters}>{screen}</MastersContext.Provider>);
