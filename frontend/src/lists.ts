@@ -1,0 +1,42 @@
+type Kind = "workers" | "operations";
+const key = (kind: Kind) => `factory-register-recent-${kind}`;
+
+/** Lists longer than this get a search box. */
+export const LONG_LIST = 8;
+
+export function recentFirst<T extends { id: string }>(rows: T[], recent: string[]): T[] {
+  const place = (row: T) => {
+    const at = recent.indexOf(row.id);
+    return at === -1 ? recent.length : at;
+  };
+  return [...rows].sort((a, b) => place(a) - place(b));
+}
+
+/** Rows whose name matches, plus every row with something typed in it. */
+export function matching<T extends { id: string; name: string }>(
+  rows: T[],
+  search: string,
+  typed: Record<string, string>,
+): T[] {
+  const wanted = search.trim().toLowerCase();
+  return rows.filter((row) => row.name.toLowerCase().includes(wanted) || typed[row.id]?.trim());
+}
+
+export function readRecent(kind: Kind): string[] {
+  try {
+    const kept: unknown = JSON.parse(localStorage.getItem(key(kind)) ?? "[]");
+    return Array.isArray(kept) ? kept.filter((id) => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+export function addRecent(kind: Kind, ids: string[]): string[] {
+  const recent = [...new Set([...ids, ...readRecent(kind)])].slice(0, 8);
+  try {
+    localStorage.setItem(key(kind), JSON.stringify(recent));
+  } catch {
+    // Without storage the order simply stays as it was
+  }
+  return recent;
+}

@@ -3,6 +3,7 @@ import { api } from "../api";
 import { filledRows, formatNumber, formatRupees, localDate } from "../helpers";
 import { useLoad, useMasters, useSave } from "../hooks";
 import { useText } from "../language";
+import { addRecent, LONG_LIST, matching, readRecent, recentFirst } from "../lists";
 import type { WorkEntry } from "../types";
 import { Choice, DateField, Line, Loaded, Notice, Picker, QuantityLine, SaveForm, SizePicker } from "../ui";
 
@@ -14,30 +15,43 @@ export function Work() {
   const [sizeId, setSizeId] = useState("");
   const [chosen, setChosen] = useState("");
   const [quantities, setQuantities] = useState<Record<string, string>>({});
+  const [search, setSearch] = useState("");
+  const [recent, setRecent] = useState(() => ({ workers: readRecent("workers"), operations: readRecent("operations") }));
   const saving = useSave();
   const entries = useLoad<WorkEntry[]>(date ? `/daily-work?work_date=${date}&limit=1000` : null);
 
   const byWorker = mode === "worker";
+  const workerRows = recentFirst(workers, recent.workers);
+  const operationRows = recentFirst(workTypes, recent.operations);
+  const rows: { id: string; name: string }[] = byWorker ? operationRows : workerRows;
+  const shown = matching(rows, search, quantities);
   const changeMode = (next: typeof mode) => {
     setMode(next);
+    setSearch("");
     setChosen("");
     setQuantities({});
   };
 
   const onSave = async () => {
     const head = { ...sizeKeys(sizeId), work_date: date };
-    const rows = filledRows(quantities);
+    const filled = filledRows(quantities);
     const saved = byWorker
       ? await api<WorkEntry[]>("POST", "/daily-work/worker-wise", {
           ...head,
           worker_id: chosen,
-          entries: rows.map(([work_type_id, quantity]) => ({ work_type_id, quantity })),
+          entries: filled.map(([work_type_id, quantity]) => ({ work_type_id, quantity })),
         })
       : await api<WorkEntry[]>("POST", "/daily-work/operation-wise", {
           ...head,
           work_type_id: chosen,
-          entries: rows.map(([worker_id, quantity]) => ({ worker_id, quantity })),
+          entries: filled.map(([worker_id, quantity]) => ({ worker_id, quantity })),
         });
+    const used = filled.map(([id]) => id);
+    setRecent({
+      workers: addRecent("workers", byWorker ? [chosen] : used),
+      operations: addRecent("operations", byWorker ? used : [chosen]),
+    });
+    setSearch("");
     setQuantities({});
     if (byWorker) setChosen("");
     entries.reload();
@@ -56,10 +70,29 @@ export function Work() {
           label={byWorker ? t.worker : t.operation}
           value={chosen}
           onChange={setChosen}
-          options={byWorker ? workers : workTypes}
+          options={byWorker ? workerRows : operationRows}
         />
+        {rows.length > LONG_LIST && (
+          <input
+            type="search"
+            className="search"
+            aria-label={t.work.search}
+            placeholder={t.work.search}
+            autoComplete="off"
+            enterKeyHint="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => {
+              // Enter closes the keyboard; it must not save the form
+              if (e.key !== "Enter") return;
+              e.preventDefault();
+              e.currentTarget.blur();
+            }}
+          />
+        )}
+        {search && shown.length === 0 && <p className="quiet">{t.work.noMatch}</p>}
         <div className="ruled">
-          {(byWorker ? workTypes : workers).map((row) => (
+          {shown.map((row) => (
             <QuantityLine
               key={row.id}
               label={row.name}

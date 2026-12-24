@@ -166,7 +166,8 @@ form {
   font-weight: 600;
 }
 .field input,
-.field select {
+.field select,
+.search {
   width: 100%;
   min-height: 3rem;
   padding: 0.25rem 0.75rem;
