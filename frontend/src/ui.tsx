@@ -1,5 +1,16 @@
 import type { FormEvent, ReactNode } from "react";
 import { useMasters, type useSave } from "./hooks";
+import { setLanguage, useLanguage, useText } from "./language";
+
+export function LanguageSwitch() {
+  const language = useLanguage();
+  const t = useText();
+  return (
+    <button type="button" className="language" onClick={() => setLanguage(language === "en" ? "hinglish" : "en")}>
+      {t.otherLanguage}
+    </button>
+  );
+}
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -24,11 +35,12 @@ export function Picker(props: {
   onChange: (id: string) => void;
   options: { id: string; name: string }[];
 }) {
+  const t = useText();
   return (
     <Field label={props.label}>
       <select required value={props.value} onChange={(e) => props.onChange(e.target.value)}>
         <option value="" disabled>
-          Choose
+          {t.choose}
         </option>
         {props.options.map((o) => (
           <option key={o.id} value={o.id}>
@@ -42,11 +54,12 @@ export function Picker(props: {
 
 export function SizePicker({ value, onChange }: { value: string; onChange: (id: string) => void }) {
   const { products } = useMasters();
+  const t = useText();
   return (
-    <Field label="Product and size">
+    <Field label={t.productAndSize}>
       <select required value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="" disabled>
-          Choose
+          {t.choose}
         </option>
         {products
           .filter((p) => p.is_active)
@@ -56,7 +69,7 @@ export function SizePicker({ value, onChange }: { value: string; onChange: (id: 
                 .filter((s) => s.is_active)
                 .map((s) => (
                   <option key={s.id} value={s.id}>
-                    {p.name}, size {s.size_name}
+                    {t.sizeOf(p.name, s.size_name)}
                   </option>
                 ))}
             </optgroup>
@@ -126,6 +139,7 @@ export function Notice({ notice }: { notice: Save["notice"] }) {
 }
 
 export function SaveForm(props: { saving: Save; button: string; onSave: () => Promise<string>; children: ReactNode }) {
+  const t = useText();
   const submit = (event: FormEvent) => {
     event.preventDefault();
     void props.saving.save(props.onSave);
@@ -135,7 +149,7 @@ export function SaveForm(props: { saving: Save; button: string; onSave: () => Pr
       {props.children}
       <Notice notice={props.saving.notice} />
       <button className="primary" disabled={props.saving.busy}>
-        {props.saving.busy ? "Saving" : props.button}
+        {props.saving.busy ? t.saving : props.button}
       </button>
     </form>
   );
@@ -148,16 +162,17 @@ export function Loaded<T>(props: {
   children: (rows: T[]) => ReactNode;
 }) {
   const { data, error, reload } = props.from;
+  const t = useText();
   if (error)
     return (
       <div className="notice error">
         {error}{" "}
         <button type="button" className="link" onClick={reload}>
-          Try again
+          {t.tryAgain}
         </button>
       </div>
     );
-  if (!data) return <p className="quiet">Loading</p>;
+  if (!data) return <p className="quiet">{t.loading}</p>;
   if (data.length === 0) return <p className="quiet">{props.empty}</p>;
   return <>{props.children(data)}</>;
 }

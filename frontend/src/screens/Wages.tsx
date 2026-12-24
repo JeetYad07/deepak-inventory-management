@@ -2,23 +2,20 @@ import { useState } from "react";
 import { api } from "../api";
 import { filledRows, formatDate, formatNumber, formatRupees, localDate } from "../helpers";
 import { useLoad, useSave } from "../hooks";
+import { useText } from "../language";
 import type { Earnings, EarningsRow, Payment } from "../types";
 import { Line, Loaded, Picker, QuantityLine, SaveForm } from "../ui";
 
-const MODES = [
-  { id: "CASH", name: "Cash" },
-  { id: "UPI", name: "UPI" },
-  { id: "BANK_TRANSFER", name: "Bank transfer" },
-  { id: "CHEQUE", name: "Cheque" },
-];
+const MODES = ["CASH", "UPI", "BANK_TRANSFER", "CHEQUE"] as const;
 
 export function Wages() {
   const [openId, setOpenId] = useState("");
+  const t = useText();
   const report = useLoad<EarningsRow[]>("/reports/worker-earnings");
   return (
     <>
-      <h1>Wages</h1>
-      <Loaded from={report} empty="No workers yet. The owner can add them.">
+      <h1>{t.wages.title}</h1>
+      <Loaded from={report} empty={t.wages.noWorkers}>
         {(rows) =>
           rows.map((w) => {
             const balance = Number(w.outstanding_balance);
@@ -33,12 +30,12 @@ export function Wages() {
                   <span className="line-name">
                     {w.worker_name}
                     <small>
-                      Earned {formatRupees(w.total_earned)}, paid {formatRupees(w.total_paid)}
+                      {t.wages.earnedPaid(formatRupees(w.total_earned), formatRupees(w.total_paid))}
                     </small>
                   </span>
                   <span className="figure">
                     {formatRupees(Math.abs(balance))}
-                    <small>{balance < 0 ? "paid in advance" : "to pay"}</small>
+                    <small>{balance < 0 ? t.wages.advance : t.wages.toPay}</small>
                   </span>
                 </button>
                 {openId === w.worker_id && <WorkerWages workerId={w.worker_id} onPaid={report.reload} />}
@@ -55,31 +52,32 @@ function WorkerWages({ workerId, onPaid }: { workerId: string; onPaid: () => voi
   const [amount, setAmount] = useState("");
   const [mode, setMode] = useState("CASH");
   const saving = useSave();
+  const t = useText();
   const earnings = useLoad<Earnings>(`/workers/${workerId}/earnings`);
   const payments = useLoad<Payment[]>(`/workers/${workerId}/payments`);
   return (
     <>
-      <h3>Work done</h3>
-      <Loaded from={{ ...earnings, data: earnings.data?.breakdown_by_operation }} empty="No work saved yet.">
+      <h3>{t.wages.workDone}</h3>
+      <Loaded from={{ ...earnings, data: earnings.data?.breakdown_by_operation }} empty={t.wages.noWork}>
         {(rows) => (
           <div className="ruled">
             {rows.map((r) => (
-              <Line key={r.work_type_id} label={r.work_type_name} note={`${formatNumber(r.total_quantity)} pcs`}>
+              <Line key={r.work_type_id} label={r.work_type_name} note={`${formatNumber(r.total_quantity)} ${t.pieces}`}>
                 <span className="figure">{formatRupees(r.total_amount)}</span>
               </Line>
             ))}
           </div>
         )}
       </Loaded>
-      <h3>Payments</h3>
-      <Loaded from={payments} empty="No payments yet.">
+      <h3>{t.wages.payments}</h3>
+      <Loaded from={payments} empty={t.wages.noPayments}>
         {(rows) => (
           <div className="ruled">
             {rows.map((p) => (
               <Line
                 key={p.id}
                 label={formatDate(p.payment_date)}
-                note={`${MODES.find((m) => m.id === p.payment_mode)?.name}, ${p.payment_number}`}
+                note={`${t.wages[p.payment_mode]}, ${p.payment_number}`}
               >
                 <span className="figure">{formatRupees(p.amount)}</span>
               </Line>
@@ -89,7 +87,7 @@ function WorkerWages({ workerId, onPaid }: { workerId: string; onPaid: () => voi
       </Loaded>
       <SaveForm
         saving={saving}
-        button="Save payment"
+        button={t.wages.savePayment}
         onSave={async () => {
           const [[, value]] = filledRows({ amount });
           await api("POST", "/worker-payments", {
@@ -101,13 +99,13 @@ function WorkerWages({ workerId, onPaid }: { workerId: string; onPaid: () => voi
           setAmount("");
           payments.reload();
           onPaid();
-          return `Payment of ${formatRupees(value)} saved.`;
+          return t.wages.paymentSaved(formatRupees(value));
         }}
       >
         <div className="ruled">
-          <QuantityLine label="Pay now" unit="₹" value={amount} onChange={setAmount} />
+          <QuantityLine label={t.wages.payNow} unit="₹" value={amount} onChange={setAmount} />
         </div>
-        <Picker label="Paid by" value={mode} onChange={setMode} options={MODES} />
+        <Picker label={t.wages.paidBy} value={mode} onChange={setMode} options={MODES.map((id) => ({ id, name: t.wages[id] }))} />
       </SaveForm>
     </>
   );

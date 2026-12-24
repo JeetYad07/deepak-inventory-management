@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { api } from "./api";
+import { useText } from "./language";
 import type { Component, Product, User, Worker, WorkType } from "./types";
 
 export type Masters = {
@@ -14,19 +15,20 @@ export const MastersContext = createContext<Masters | null>(null);
 
 export function useMasters() {
   const masters = useContext(MastersContext);
+  const t = useText();
   if (!masters) throw new Error("Masters are not loaded");
 
   const sizeLabel = (sizeId: string) => {
     for (const product of masters.products) {
       const size = product.sizes.find((s) => s.id === sizeId);
-      if (size) return `${product.name}, size ${size.size_name}`;
+      if (size) return t.sizeOf(product.name, size.size_name);
     }
-    return "Unknown size";
+    return t.unknownSize;
   };
-  const componentName = (id: string) => masters.components.find((c) => c.id === id)?.name ?? "Unknown component";
+  const componentName = (id: string) => masters.components.find((c) => c.id === id)?.name ?? t.unknownComponent;
   const sizeKeys = (sizeId: string) => {
     const product = masters.products.find((p) => p.sizes.some((s) => s.id === sizeId));
-    if (!product) throw new Error("Choose a product size.");
+    if (!product) throw new Error(t.chooseSize);
     return { product_id: product.id, product_size_id: sizeId };
   };
   return { ...masters, sizeLabel, componentName, sizeKeys };

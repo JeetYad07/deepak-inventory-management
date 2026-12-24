@@ -2,16 +2,18 @@ import { useState } from "react";
 import { api } from "../api";
 import { filledRows, formatDate, formatNumber, groupBy, localDate, round3 } from "../helpers";
 import { useLoad, useMasters, useSave } from "../hooks";
+import { useText } from "../language";
 import type { HeldItem, RecipeItem, SegregationBatch, Stock } from "../types";
 import { Choice, DateField, Field, Line, Loaded, Notice, Picker, QuantityLine, SaveForm, SizePicker } from "../ui";
 
 export function Material() {
   const [part, setPart] = useState<"give" | "back" | "in">("give");
+  const t = useText();
   return (
     <>
-      <h1>Material</h1>
+      <h1>{t.material.title}</h1>
       <Choice
-        options={[["give", "Give to worker"], ["back", "Take back"], ["in", "Add to stock"]]}
+        options={[["give", t.material.give], ["back", t.material.takeBack], ["in", t.material.addToStock]]}
         value={part}
         onChange={setPart}
       />
@@ -24,6 +26,7 @@ export function Material() {
 
 function Give() {
   const { workers, components, sizeKeys, products } = useMasters();
+  const t = useText();
   const [date, setDate] = useState(localDate);
   const [workerId, setWorkerId] = useState("");
   const [sizeId, setSizeId] = useState("");
@@ -51,7 +54,7 @@ function Give() {
   return (
     <SaveForm
       saving={saving}
-      button="Give material"
+      button={t.material.giveButton}
       onSave={async () => {
         const issue = await api<{ issue_number: string }>("POST", "/material-issues", {
           ...sizeKeys(sizeId),
@@ -62,19 +65,19 @@ function Give() {
         setQuantities({});
         setPieces("");
         stock.reload();
-        return `Material given. Issue number ${issue.issue_number}.`;
+        return t.material.given(issue.issue_number);
       }}
     >
-      <DateField label="Date" value={date} onChange={setDate} />
-      <Picker label="Worker" value={workerId} onChange={setWorkerId} options={workers} />
+      <DateField label={t.date} value={date} onChange={setDate} />
+      <Picker label={t.worker} value={workerId} onChange={setWorkerId} options={workers} />
       <SizePicker value={sizeId} onChange={changeSize} />
       {!!recipe.data?.length && (
-        <Field label="Fill in material for this many pieces (optional)">
+        <Field label={t.material.fillForPieces}>
           <input inputMode="numeric" value={pieces} onChange={(e) => fill(e.target.value)} />
         </Field>
       )}
       {sizeId && (
-        <Loaded from={stock} empty="Nothing in stock for this size. Add it to stock first.">
+        <Loaded from={stock} empty={t.material.noStockForSize}>
           {(rows) => (
             <div className="ruled">
               {components
@@ -85,7 +88,7 @@ function Give() {
                     <QuantityLine
                       key={c.id}
                       label={c.name}
-                      note={`${formatNumber(row?.quantity ?? 0)} in stock`}
+                      note={t.material.inStock(formatNumber(row?.quantity ?? 0))}
                       unit={row?.unit ?? c.default_unit}
                       value={quantities[c.id] ?? ""}
                       onChange={(v) => setQuantities({ ...quantities, [c.id]: v })}
@@ -102,6 +105,7 @@ function Give() {
 
 function TakeBack() {
   const { workers } = useMasters();
+  const t = useText();
   const [workerId, setWorkerId] = useState("");
   const [saved, setSaved] = useState("");
   const held = useLoad<{ items: HeldItem[] }>(workerId ? `/workers/${workerId}/material-balance` : null);
@@ -110,7 +114,7 @@ function TakeBack() {
   return (
     <>
       <Picker
-        label="Worker"
+        label={t.worker}
         value={workerId}
         options={workers}
         onChange={(id) => {
@@ -120,7 +124,7 @@ function TakeBack() {
       />
       <Notice notice={saved ? { kind: "ok", text: saved } : null} />
       {workerId && (
-        <Loaded from={{ ...held, data: groups }} empty="This worker is not holding any material.">
+        <Loaded from={{ ...held, data: groups }} empty={t.material.notHolding}>
           {(issues) =>
             issues.map(([issueId, items]) => (
               <HeldIssue
@@ -140,20 +144,21 @@ function TakeBack() {
   );
 }
 
-const MOVEMENTS = [["CONSUMPTION", "Used"], ["RETURN", "Returned"], ["SCRAP", "Scrap"]] as const;
+const MOVEMENTS = [["CONSUMPTION", "used"], ["RETURN", "returned"], ["SCRAP", "scrap"]] as const;
 
 function HeldIssue(props: { issueId: string; items: HeldItem[]; onSaved: (text: string) => void }) {
   const [quantities, setQuantities] = useState<Record<string, string>>({});
   const saving = useSave();
+  const t = useText();
   const [first] = props.items;
   return (
     <section className="entry">
       <h2>
-        {first.product_name}, size {first.size_name}
+        {t.sizeOf(first.product_name, first.size_name)}
       </h2>
       <SaveForm
         saving={saving}
-        button="Save used and returned"
+        button={t.material.saveBack}
         onSave={async () => {
           await api("POST", `/material-issues/${props.issueId}/returns`, {
             return_date: localDate(),
@@ -163,8 +168,8 @@ function HeldIssue(props: { issueId: string; items: HeldItem[]; onSaved: (text: 
             }),
           });
           setQuantities({});
-          props.onSaved("Saved. Returned material is back in stock.");
-          return "Saved.";
+          props.onSaved(t.material.backSaved);
+          return t.material.backSaved;
         }}
       >
         {props.items.map((item) => (
@@ -172,15 +177,15 @@ function HeldIssue(props: { issueId: string; items: HeldItem[]; onSaved: (text: 
             <legend>
               {item.component_name}
               <small>
-                {formatNumber(item.outstanding)} {item.unit.toLowerCase()} with worker
+                {t.material.withWorker(`${formatNumber(item.outstanding)} ${item.unit.toLowerCase()}`)}
               </small>
             </legend>
-            {MOVEMENTS.map(([type, label]) => {
+            {MOVEMENTS.map(([type, name]) => {
               const key = `${item.material_issue_item_id}|${type}`;
               return (
                 <QuantityLine
                   key={key}
-                  label={label}
+                  label={t.material[name]}
                   unit={item.unit}
                   value={quantities[key] ?? ""}
                   onChange={(v) => setQuantities({ ...quantities, [key]: v })}
@@ -196,6 +201,7 @@ function HeldIssue(props: { issueId: string; items: HeldItem[]; onSaved: (text: 
 
 function AddToStock() {
   const { components, sizeKeys } = useMasters();
+  const t = useText();
   const [date, setDate] = useState(localDate);
   const [sizeId, setSizeId] = useState("");
   const [quantities, setQuantities] = useState<Record<string, string>>({});
@@ -208,7 +214,7 @@ function AddToStock() {
     <>
       <SaveForm
         saving={saving}
-        button="Save sorted count"
+        button={t.material.saveCount}
         onSave={async () => {
           const size = sizeKeys(sizeId);
           const batch = await api<SegregationBatch>("POST", "/segregation-batches", {
@@ -217,10 +223,10 @@ function AddToStock() {
           });
           setQuantities({});
           batches.reload();
-          return `${batch.batch_number} saved. Check it below, then add it to stock.`;
+          return t.material.countSaved(batch.batch_number);
         }}
       >
-        <DateField label="Sorted on" value={date} onChange={setDate} />
+        <DateField label={t.material.sortedOn} value={date} onChange={setDate} />
         <SizePicker value={sizeId} onChange={setSizeId} />
         <div className="ruled">
           {components.map((c) => (
@@ -234,15 +240,15 @@ function AddToStock() {
           ))}
         </div>
       </SaveForm>
-      <h2>Waiting to be added</h2>
+      <h2>{t.material.waiting}</h2>
       <Notice notice={added ? { kind: "ok", text: added } : null} />
-      <Loaded from={{ ...batches, data: drafts }} empty="Every sorted count has been added to stock.">
+      <Loaded from={{ ...batches, data: drafts }} empty={t.material.noneWaiting}>
         {(rows) => rows.map((b) => (
           <Draft
             key={b.id}
             batch={b}
             onConfirmed={() => {
-              setAdded(`${b.batch_number} added to stock.`);
+              setAdded(t.material.added(b.batch_number));
               batches.reload();
             }}
           />
@@ -254,6 +260,7 @@ function AddToStock() {
 
 function Draft({ batch, onConfirmed }: { batch: SegregationBatch; onConfirmed: () => void }) {
   const { sizeLabel, componentName } = useMasters();
+  const t = useText();
   const saving = useSave();
   return (
     <section className="entry">
@@ -272,11 +279,11 @@ function Draft({ batch, onConfirmed }: { batch: SegregationBatch; onConfirmed: (
       </div>
       <SaveForm
         saving={saving}
-        button="Add to stock"
+        button={t.material.addToStock}
         onSave={async () => {
           await api("POST", `/segregation-batches/${batch.id}/confirm`);
           onConfirmed();
-          return "Added to stock.";
+          return t.material.added(batch.batch_number);
         }}
       >
         {null}

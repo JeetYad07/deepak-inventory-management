@@ -2,16 +2,18 @@ import { useState } from "react";
 import { api } from "../api";
 import { filledRows, formatDate, formatNumber, localDate, piecesToCheck, round3 } from "../helpers";
 import { useLoad, useMasters, useSave } from "../hooks";
+import { useText } from "../language";
 import type { PackingRecord, ProductionBatch, Requirement } from "../types";
 import { Choice, DateField, Line, Loaded, QuantityLine, SaveForm, SizePicker } from "../ui";
 
 export function Production() {
   const [part, setPart] = useState<"batches" | "new" | "check">("batches");
+  const t = useText();
   return (
     <>
-      <h1>Production</h1>
+      <h1>{t.production.title}</h1>
       <Choice
-        options={[["batches", "Batches"], ["new", "New batch"], ["check", "Is there enough?"]]}
+        options={[["batches", t.production.batches], ["new", t.production.newBatch], ["check", t.production.enough]]}
         value={part}
         onChange={setPart}
       />
@@ -24,8 +26,9 @@ export function Production() {
 
 function Batches() {
   const batches = useLoad<ProductionBatch[]>("/production-batches?limit=100");
+  const t = useText();
   return (
-    <Loaded from={batches} empty="No batches yet. Start with New batch.">
+    <Loaded from={batches} empty={t.production.noBatches}>
       {(rows) => rows.map((b) => <Batch key={b.id} batch={b} onChanged={batches.reload} />)}
     </Loaded>
   );
@@ -33,6 +36,7 @@ function Batches() {
 
 function Batch({ batch, onChanged }: { batch: ProductionBatch; onChanged: () => void }) {
   const [open, setOpen] = useState<"" | "quality" | "pack">("");
+  const t = useText();
   const total = (key: "accepted_quantity" | "rejected_quantity") =>
     batch.quality_records.reduce((sum, q) => sum + Number(q[key]), 0);
   const toCheck = piecesToCheck(batch.total_produced_quantity, batch.quality_records);
@@ -42,38 +46,38 @@ function Batch({ batch, onChanged }: { batch: ProductionBatch; onChanged: () => 
   return (
     <section className="entry">
       <h2>
-        {batch.product_name}, size {batch.size_name}
+        {t.sizeOf(batch.product_name, batch.size_name)}
         <small>
           {batch.batch_number}, {formatDate(batch.production_date)}
         </small>
       </h2>
       <dl className="counts">
         <div>
-          <dt>Made</dt>
+          <dt>{t.production.made}</dt>
           <dd>{formatNumber(batch.total_produced_quantity)}</dd>
         </div>
         <div>
-          <dt>Accepted</dt>
+          <dt>{t.production.accepted}</dt>
           <dd>{formatNumber(accepted)}</dd>
         </div>
         <div>
-          <dt>Rejected</dt>
+          <dt>{t.production.rejected}</dt>
           <dd>{formatNumber(total("rejected_quantity"))}</dd>
         </div>
         <div className={toCheck > 0 ? "waiting" : undefined}>
-          <dt>To check</dt>
+          <dt>{t.production.toCheck}</dt>
           <dd>{formatNumber(toCheck)}</dd>
         </div>
       </dl>
       <div className="buttons">
         {toCheck > 0 && (
           <button type="button" aria-expanded={open === "quality"} onClick={() => toggle("quality")}>
-            Check quality
+            {t.production.checkQuality}
           </button>
         )}
         {accepted > 0 && (
           <button type="button" aria-expanded={open === "pack"} onClick={() => toggle("pack")}>
-            Pack bags
+            {t.production.packBags}
           </button>
         )}
       </div>
@@ -86,11 +90,12 @@ function Batch({ batch, onChanged }: { batch: ProductionBatch; onChanged: () => 
 function QualityCheck({ batch, toCheck, onSaved }: { batch: ProductionBatch; toCheck: number; onSaved: () => void }) {
   const [values, setValues] = useState<Record<string, string>>({});
   const saving = useSave();
+  const t = useText();
   const line = (key: string, label: string, note?: string) => (
     <QuantityLine
       label={label}
       note={note}
-      unit="pcs"
+      unit={t.pieces}
       value={values[key] ?? ""}
       onChange={(v) => setValues({ ...values, [key]: v })}
     />
@@ -98,11 +103,11 @@ function QualityCheck({ batch, toCheck, onSaved }: { batch: ProductionBatch; toC
   return (
     <SaveForm
       saving={saving}
-      button="Save quality check"
+      button={t.production.saveCheck}
       onSave={async () => {
         const counts = Object.fromEntries(filledRows(values));
         const pending = round3(toCheck - Object.values(counts).reduce((sum, v) => sum + Number(v), 0));
-        if (pending < 0) throw new Error(`Only ${formatNumber(toCheck)} pieces are left to check.`);
+        if (pending < 0) throw new Error(t.production.onlyLeft(formatNumber(toCheck)));
         await api("POST", `/production-batches/${batch.id}/quality-check`, {
           inspection_date: localDate(),
           accepted_quantity: counts.accepted ?? "0",
@@ -112,14 +117,14 @@ function QualityCheck({ batch, toCheck, onSaved }: { batch: ProductionBatch; toC
         });
         setValues({});
         onSaved();
-        return "Quality check saved.";
+        return t.production.checkSaved;
       }}
     >
-      <p className="hint">Enter only the pieces checked now. The rest stay under To check.</p>
+      <p className="hint">{t.production.checkHint}</p>
       <div className="ruled">
-        {line("accepted", "Accepted")}
-        {line("rejected", "Rejected")}
-        {line("rework", "Needs rework", "Check these again later")}
+        {line("accepted", t.production.accepted)}
+        {line("rejected", t.production.rejected)}
+        {line("rework", t.production.rework, t.production.reworkNote)}
       </div>
     </SaveForm>
   );
@@ -129,6 +134,7 @@ function Pack({ batch }: { batch: ProductionBatch }) {
   const [bags, setBags] = useState("");
   const [weight, setWeight] = useState("25");
   const saving = useSave();
+  const t = useText();
   const packed = useLoad<PackingRecord[]>(`/packing-records?production_batch_id=${batch.id}&limit=1000`);
   const sum = (key: "number_of_bags" | "total_packed_weight_kg") =>
     packed.data?.reduce((total, p) => total + Number(p[key]), 0) ?? 0;
@@ -136,9 +142,9 @@ function Pack({ batch }: { batch: ProductionBatch }) {
   return (
     <SaveForm
       saving={saving}
-      button="Save packed bags"
+      button={t.production.saveBags}
       onSave={async () => {
-        if (!/^[1-9]\d*$/.test(bags.trim())) throw new Error("Enter the number of bags as a whole number.");
+        if (!/^[1-9]\d*$/.test(bags.trim())) throw new Error(t.production.wholeBags);
         const [[, weight_per_bag_kg]] = filledRows({ weight });
         await api("POST", "/packing-records", {
           product_id: batch.product_id,
@@ -150,18 +156,18 @@ function Pack({ batch }: { batch: ProductionBatch }) {
         });
         setBags("");
         packed.reload();
-        return "Bags saved.";
+        return t.production.bagsSaved;
       }}
     >
       <p className="hint">
         {packed.error ??
           (packed.data
-            ? `Bags packed so far: ${formatNumber(sum("number_of_bags"))}, weighing ${formatNumber(sum("total_packed_weight_kg"))} kg.`
-            : "Loading")}
+            ? t.production.packedSoFar(formatNumber(sum("number_of_bags")), formatNumber(sum("total_packed_weight_kg")))
+            : t.loading)}
       </p>
       <div className="ruled">
-        <QuantityLine label="Bags" value={bags} onChange={setBags} />
-        <QuantityLine label="Weight of one bag" unit="kg" value={weight} onChange={setWeight} />
+        <QuantityLine label={t.production.bags} value={bags} onChange={setBags} />
+        <QuantityLine label={t.production.bagWeight} unit="kg" value={weight} onChange={setWeight} />
       </div>
     </SaveForm>
   );
@@ -169,6 +175,7 @@ function Pack({ batch }: { batch: ProductionBatch }) {
 
 function NewBatch() {
   const { sizeKeys } = useMasters();
+  const t = useText();
   const [date, setDate] = useState(localDate);
   const [sizeId, setSizeId] = useState("");
   const [made, setMade] = useState("");
@@ -176,7 +183,7 @@ function NewBatch() {
   return (
     <SaveForm
       saving={saving}
-      button="Save batch"
+      button={t.production.saveBatch}
       onSave={async () => {
         const [[, total_produced_quantity]] = filledRows({ made });
         const batch = await api<ProductionBatch>("POST", "/production-batches", {
@@ -185,13 +192,13 @@ function NewBatch() {
           total_produced_quantity,
         });
         setMade("");
-        return `${batch.batch_number} saved. It is now waiting for a quality check.`;
+        return t.production.batchSaved(batch.batch_number);
       }}
     >
-      <DateField label="Date" value={date} onChange={setDate} />
+      <DateField label={t.date} value={date} onChange={setDate} />
       <SizePicker value={sizeId} onChange={setSizeId} />
       <div className="ruled">
-        <QuantityLine label="Pieces made" unit="pcs" value={made} onChange={setMade} />
+        <QuantityLine label={t.production.piecesMade} unit={t.pieces} value={made} onChange={setMade} />
       </div>
     </SaveForm>
   );
@@ -199,6 +206,7 @@ function NewBatch() {
 
 function MaterialCheck() {
   const { sizeKeys } = useMasters();
+  const t = useText();
   const [sizeId, setSizeId] = useState("");
   const [pieces, setPieces] = useState("");
   const [result, setResult] = useState<Requirement | null>(null);
@@ -207,7 +215,7 @@ function MaterialCheck() {
     <>
       <SaveForm
         saving={saving}
-        button="Check material"
+        button={t.production.checkMaterial}
         onSave={async () => {
           setResult(null);
           const { product_id } = sizeKeys(sizeId);
@@ -218,13 +226,13 @@ function MaterialCheck() {
           );
           setResult(found);
           return found.can_produce
-            ? `Enough material for ${formatNumber(quantity)} pieces.`
-            : `Not enough material for ${formatNumber(quantity)} pieces. See what is short below.`;
+            ? t.production.enoughFor(formatNumber(quantity))
+            : t.production.notEnoughFor(formatNumber(quantity));
         }}
       >
         <SizePicker value={sizeId} onChange={setSizeId} />
         <div className="ruled">
-          <QuantityLine label="Pieces to make" unit="pcs" value={pieces} onChange={setPieces} />
+          <QuantityLine label={t.production.piecesToMake} unit={t.pieces} value={pieces} onChange={setPieces} />
         </div>
       </SaveForm>
       {result && (
@@ -233,12 +241,12 @@ function MaterialCheck() {
             <Line
               key={i.component_id}
               label={i.component_name}
-              note={`Needs ${formatNumber(i.required)}. ${formatNumber(i.in_warehouse)} in stock, ${formatNumber(i.with_workers)} with workers.`}
+              note={t.production.needs(formatNumber(i.required), formatNumber(i.in_warehouse), formatNumber(i.with_workers))}
             >
               {Number(i.shortage) > 0 ? (
-                <span className="figure short">{formatNumber(i.shortage)} short</span>
+                <span className="figure short">{t.production.short(formatNumber(i.shortage))}</span>
               ) : (
-                <span className="figure enough">Enough</span>
+                <span className="figure enough">{t.production.isEnough}</span>
               )}
             </Line>
           ))}

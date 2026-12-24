@@ -2,29 +2,32 @@ import { useState } from "react";
 import { api } from "../api";
 import { filledRows, formatNumber, groupBy } from "../helpers";
 import { useLoad, useMasters, useSave } from "../hooks";
+import { useText } from "../language";
 import type { Adjustment, Stock as StockRow } from "../types";
 import { Choice, Field, Line, Loaded, Notice, Picker, QuantityLine, SaveForm, SizePicker } from "../ui";
 
 export function Stock() {
   const [part, setPart] = useState<"stock" | "corrections">("stock");
+  const t = useText();
   return (
     <>
-      <h1>Stock</h1>
-      <Choice options={[["stock", "In stock"], ["corrections", "Corrections"]]} value={part} onChange={setPart} />
+      <h1>{t.stock.title}</h1>
+      <Choice options={[["stock", t.stock.inStock], ["corrections", t.stock.corrections]]} value={part} onChange={setPart} />
       {part === "stock" ? <InStock /> : <Corrections />}
     </>
   );
 }
 
 function InStock() {
+  const t = useText();
   const stock = useLoad<StockRow[]>("/inventory/components?limit=1000");
   return (
-    <Loaded from={stock} empty="Nothing in stock yet. Use Add to stock under Material.">
+    <Loaded from={stock} empty={t.stock.empty}>
       {(rows) =>
         groupBy(rows, (r) => r.product_size_id).map(([sizeId, items]) => (
           <section key={sizeId} className="entry">
             <h2>
-              {items[0].product_name}, size {items[0].size_name}
+              {t.sizeOf(items[0].product_name, items[0].size_name)}
             </h2>
             <div className="ruled">
               {items.map((i) => (
@@ -44,6 +47,7 @@ function InStock() {
 
 function Corrections() {
   const { components, sizeKeys } = useMasters();
+  const t = useText();
   const [sizeId, setSizeId] = useState("");
   const [componentId, setComponentId] = useState("");
   const [counted, setCounted] = useState("");
@@ -53,14 +57,14 @@ function Corrections() {
 
   return (
     <>
-      <p className="hint">If the counted stock is different from the register, send the real count to the owner.</p>
+      <p className="hint">{t.stock.hint}</p>
       <SaveForm
         saving={saving}
-        button="Send to owner"
+        button={t.stock.send}
         onSave={async () => {
           // A count of zero is valid here
           const count = counted.trim();
-          if (!count || (Number(count) !== 0 && !filledRows({ count }))) throw new Error("Enter the counted quantity.");
+          if (!count || (Number(count) !== 0 && !filledRows({ count }))) throw new Error(t.stock.enterCount);
           const sent = await api<Adjustment>("POST", "/stock-adjustments", {
             ...sizeKeys(sizeId),
             component_id: componentId,
@@ -70,41 +74,40 @@ function Corrections() {
           setCounted("");
           setReason("");
           list.reload();
-          return `${sent.adjustment_number} sent. Stock changes when the owner approves it.`;
+          return t.stock.sent(sent.adjustment_number);
         }}
       >
         <SizePicker value={sizeId} onChange={setSizeId} />
-        <Picker label="Component" value={componentId} onChange={setComponentId} options={components} />
+        <Picker label={t.component} value={componentId} onChange={setComponentId} options={components} />
         <div className="ruled">
           <QuantityLine
-            label="Counted"
+            label={t.stock.counted}
             unit={components.find((c) => c.id === componentId)?.default_unit}
             value={counted}
             onChange={setCounted}
           />
         </div>
-        <Field label="Reason">
+        <Field label={t.stock.reason}>
           <input required minLength={3} value={reason} onChange={(e) => setReason(e.target.value)} />
         </Field>
       </SaveForm>
-      <h2>Sent corrections</h2>
-      <Loaded from={list} empty="No corrections sent yet.">
+      <h2>{t.stock.sentList}</h2>
+      <Loaded from={list} empty={t.stock.noneSent}>
         {(rows) => rows.map((a) => <Correction key={a.id} item={a} onChanged={list.reload} />)}
       </Loaded>
     </>
   );
 }
 
-const STATUS = { PENDING: "Waiting for owner", APPROVED: "Approved", REJECTED: "Rejected" };
-
 function Correction({ item, onChanged }: { item: Adjustment; onChanged: () => void }) {
   const { user, sizeLabel, componentName } = useMasters();
   const { busy, notice, save } = useSave();
+  const t = useText();
   const act = (action: "approve" | "reject") =>
     save(async () => {
       await api("POST", `/stock-adjustments/${item.id}/${action}`, action === "reject" ? {} : undefined);
       onChanged();
-      return action === "approve" ? "Approved." : "Rejected.";
+      return action === "approve" ? t.stock.approved : t.stock.rejected;
     });
   return (
     <section className="entry">
@@ -113,19 +116,19 @@ function Correction({ item, onChanged }: { item: Adjustment; onChanged: () => vo
         <small>{sizeLabel(item.product_size_id)}</small>
       </h3>
       <p>
-        Register said {formatNumber(item.system_quantity)}, counted {formatNumber(item.physical_quantity)}. {item.reason}
+        {t.stock.compare(formatNumber(item.system_quantity), formatNumber(item.physical_quantity))} {item.reason}
       </p>
       <p className={`status ${item.status.toLowerCase()}`}>
-        {STATUS[item.status]} <small>{item.adjustment_number}</small>
+        {t.stock[item.status]} <small>{item.adjustment_number}</small>
       </p>
       <Notice notice={notice} />
       {item.status === "PENDING" && user.role === "OWNER" && (
         <div className="buttons">
           <button type="button" disabled={busy} onClick={() => act("reject")}>
-            Reject
+            {t.stock.reject}
           </button>
           <button type="button" className="strong" disabled={busy} onClick={() => act("approve")}>
-            Approve
+            {t.stock.approve}
           </button>
         </div>
       )}

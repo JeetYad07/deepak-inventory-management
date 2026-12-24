@@ -1,16 +1,17 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { api, clearToken, hasToken, setSignedOutHandler } from "./api";
 import { MastersContext, type Masters } from "./hooks";
+import { TabIcon, type Tab } from "./icons";
+import { useText } from "./language";
 import { Login } from "./screens/Login";
 import { Material } from "./screens/Material";
 import { Production } from "./screens/Production";
 import { Stock } from "./screens/Stock";
 import { Wages } from "./screens/Wages";
 import { Work } from "./screens/Work";
+import { LanguageSwitch } from "./ui";
 
 const TABS = { work: Work, material: Material, production: Production, stock: Stock, wages: Wages };
-const NAMES = { work: "Work", material: "Material", production: "Production", stock: "Stock", wages: "Wages" };
-type Tab = keyof typeof TABS;
 
 const tabFromAddress = (): Tab => {
   const name = location.hash.replace("#/", "");
@@ -28,7 +29,34 @@ async function loadMasters(): Promise<Masters> {
   return { user, products, components, workers, workTypes };
 }
 
+/** The header and menu around every screen. */
+export function Shell(props: { tab: Tab; userName: string; onSignOut: () => void; children: ReactNode }) {
+  const t = useText();
+  return (
+    <>
+      <header className="cover">
+        <strong>Factory register</strong>
+        <span className="user">{props.userName}</span>
+        <LanguageSwitch />
+        <button type="button" onClick={props.onSignOut}>
+          {t.signOut}
+        </button>
+      </header>
+      <nav aria-label={t.menu}>
+        {(Object.keys(TABS) as Tab[]).map((id) => (
+          <a key={id} href={`#/${id}`} aria-current={id === props.tab ? "page" : undefined}>
+            <TabIcon tab={id} />
+            {t.tabs[id]}
+          </a>
+        ))}
+      </nav>
+      <main className="page">{props.children}</main>
+    </>
+  );
+}
+
 export function App() {
+  const t = useText();
   const [signedIn, setSignedIn] = useState(hasToken);
   const [masters, setMasters] = useState<Masters | null>(null);
   const [error, setError] = useState("");
@@ -66,14 +94,14 @@ export function App() {
           <>
             <p className="notice error">{error}</p>
             <button className="primary" onClick={load}>
-              Try again
+              {t.tryAgain}
             </button>
             <button className="link" onClick={signOut}>
-              Sign out
+              {t.signOut}
             </button>
           </>
         ) : (
-          <p className="quiet">Opening the register</p>
+          <p className="quiet">{t.opening}</p>
         )}
       </main>
     );
@@ -81,23 +109,9 @@ export function App() {
   const Screen = TABS[tab];
   return (
     <MastersContext.Provider value={masters}>
-      <header className="cover">
-        <strong>Factory register</strong>
-        <span>{masters.user.full_name}</span>
-        <button type="button" onClick={signOut}>
-          Sign out
-        </button>
-      </header>
-      <nav aria-label="Main">
-        {(Object.keys(TABS) as Tab[]).map((id) => (
-          <a key={id} href={`#/${id}`} aria-current={id === tab ? "page" : undefined}>
-            {NAMES[id]}
-          </a>
-        ))}
-      </nav>
-      <main className="page">
+      <Shell tab={tab} userName={masters.user.full_name} onSignOut={signOut}>
         <Screen />
-      </main>
+      </Shell>
     </MastersContext.Provider>
   );
 }

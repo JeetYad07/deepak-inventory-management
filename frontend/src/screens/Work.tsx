@@ -2,11 +2,13 @@ import { useState } from "react";
 import { api } from "../api";
 import { filledRows, formatNumber, formatRupees, localDate } from "../helpers";
 import { useLoad, useMasters, useSave } from "../hooks";
+import { useText } from "../language";
 import type { WorkEntry } from "../types";
 import { Choice, DateField, Line, Loaded, Notice, Picker, QuantityLine, SaveForm, SizePicker } from "../ui";
 
 export function Work() {
   const { workers, workTypes, sizeKeys } = useMasters();
+  const t = useText();
   const [mode, setMode] = useState<"worker" | "operation">("worker");
   const [date, setDate] = useState(localDate);
   const [sizeId, setSizeId] = useState("");
@@ -40,18 +42,18 @@ export function Work() {
     if (byWorker) setChosen("");
     entries.reload();
     const total = saved.reduce((sum, e) => sum + Number(e.amount), 0);
-    return `Work saved. ${formatRupees(total)} added to wages.`;
+    return t.work.saved(formatRupees(total));
   };
 
   return (
     <>
-      <h1>Daily work</h1>
-      <Choice options={[["worker", "One worker"], ["operation", "One operation"]]} value={mode} onChange={changeMode} />
-      <SaveForm saving={saving} button="Save work" onSave={onSave}>
-        <DateField label="Date" value={date} onChange={setDate} />
+      <h1>{t.work.title}</h1>
+      <Choice options={[["worker", t.work.oneWorker], ["operation", t.work.oneOperation]]} value={mode} onChange={changeMode} />
+      <SaveForm saving={saving} button={t.work.save} onSave={onSave}>
+        <DateField label={t.date} value={date} onChange={setDate} />
         <SizePicker value={sizeId} onChange={setSizeId} />
         <Picker
-          label={byWorker ? "Worker" : "Operation"}
+          label={byWorker ? t.worker : t.operation}
           value={chosen}
           onChange={setChosen}
           options={byWorker ? workers : workTypes}
@@ -61,7 +63,7 @@ export function Work() {
             <QuantityLine
               key={row.id}
               label={row.name}
-              unit="pcs"
+              unit={t.pieces}
               value={quantities[row.id] ?? ""}
               onChange={(v) => setQuantities({ ...quantities, [row.id]: v })}
             />
@@ -69,8 +71,8 @@ export function Work() {
         </div>
       </SaveForm>
 
-      <h2>Saved for this date</h2>
-      <Loaded from={entries} empty="No work saved for this date yet.">
+      <h2>{t.work.savedForDate}</h2>
+      <Loaded from={entries} empty={t.work.noneForDate}>
         {(rows) => (
           <div className="ruled">
             {rows.map((e) => (
@@ -86,7 +88,8 @@ export function Work() {
 function Entry({ entry, onChanged }: { entry: WorkEntry; onChanged: () => void }) {
   const [quantity, setQuantity] = useState<string | null>(null);
   const { busy, notice, save } = useSave();
-  const note = `${entry.work_type_name}, ${entry.product_name} size ${entry.size_name}`;
+  const t = useText();
+  const note = `${entry.work_type_name}, ${t.sizeOf(entry.product_name, entry.size_name)}`;
 
   if (quantity === null)
     return (
@@ -96,7 +99,7 @@ function Entry({ entry, onChanged }: { entry: WorkEntry; onChanged: () => void }
           <small>{formatRupees(entry.amount)}</small>
         </span>
         <button type="button" className="link" onClick={() => setQuantity(String(Number(entry.quantity)))}>
-          Change
+          {t.work.change}
         </button>
       </Line>
     );
@@ -107,18 +110,18 @@ function Entry({ entry, onChanged }: { entry: WorkEntry; onChanged: () => void }
       await api("PUT", `/daily-work/${entry.id}`, { quantity: value });
       setQuantity(null);
       onChanged();
-      return "Changed.";
+      return t.work.changed;
     });
   return (
     <div>
-      <QuantityLine label={entry.worker_name} note={note} unit="pcs" value={quantity} onChange={setQuantity} />
+      <QuantityLine label={entry.worker_name} note={note} unit={t.pieces} value={quantity} onChange={setQuantity} />
       <Notice notice={notice} />
       <div className="buttons">
         <button type="button" onClick={() => setQuantity(null)}>
-          Keep as it was
+          {t.work.keep}
         </button>
         <button type="button" className="strong" disabled={busy} onClick={change}>
-          Save change
+          {t.work.saveChange}
         </button>
       </div>
     </div>
