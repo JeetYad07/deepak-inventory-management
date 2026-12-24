@@ -25,8 +25,8 @@ describe("addresses", () => {
   });
   it("fall back when unknown", () => {
     expect(parsePage("#/setup/constructor")).toEqual({ page: "setup" });
-    expect(parsePage("#/toString")).toEqual({ page: "work" });
-    expect(parsePage("")).toEqual({ page: "work" });
+    expect(parsePage("#/toString")).toEqual({});
+    expect(parsePage("")).toEqual({});
   });
   it("keep supervisors out of the setup", () => {
     expect(allowedPage("setup", "SUPERVISOR")).toBe("account");

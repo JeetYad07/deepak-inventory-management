@@ -31,6 +31,23 @@ export const en = {
   serverDown: "Cannot reach the server. Check that the backend is running, then try again.",
   serverFailed: (status: number) => `The server could not complete this (error ${status}). Try again in a moment.`,
 
+  today: {
+    title: "Today",
+    earlier: "Earlier day",
+    dayBefore: "Day before",
+    dayAfter: "Day after",
+    attention: "Needs attention now",
+    allWell: "All is well.",
+    corrections: (count: number) => `${count} stock ${count === 1 ? "correction is" : "corrections are"} waiting for you`,
+    low: (material: string, pieces: string, days: string) => `${material} for only ${pieces} pieces, about ${days} days`,
+    moreLow: (count: number) => `${count} more ${count === 1 ? "size is" : "sizes are"} low on material`,
+    madeBefore: (pieces: string) => `Made the day before: ${pieces}`,
+    workAmount: "Work of the day",
+    workers: (count: number) => `${count} ${count === 1 ? "worker" : "workers"} worked`,
+    owed: "Total to pay",
+    owedNote: "All days, up to now",
+  },
+
   work: {
     title: "Daily work",
     oneWorker: "One worker",
@@ -288,6 +305,23 @@ export const hinglish: Texts = {
   noConnection: "Internet nahi chal raha. Internet ya Wi-Fi dekho, phir se karo.",
   serverDown: "Server abhi band hai. Ek minute ruko, phir se karo.",
   serverFailed: (status) => `Kaam nahi hua (error ${status}). Thodi der baad phir se karo.`,
+
+  today: {
+    title: "Aaj",
+    earlier: "Pehle ka din",
+    dayBefore: "Pichla din",
+    dayAfter: "Agla din",
+    attention: "Abhi dhyan do",
+    allWell: "Sab theek hai.",
+    corrections: (count) => `${count} ginti ka jawab baaki`,
+    low: (material, pieces, days) => `${material} sirf ${pieces} pieces ka hai, kareeb ${days} din`,
+    moreLow: (count) => `Aur ${count} size ka maal kam hai`,
+    madeBefore: (pieces) => `Usse pehle din bane: ${pieces}`,
+    workAmount: "Is din ka kaam",
+    workers: (count) => `${count} karigar ne kaam kiya`,
+    owed: "Total dena baaki",
+    owedNote: "Ab tak ka poora hisaab",
+  },
 
   work: {
     title: "Roz ka kaam",

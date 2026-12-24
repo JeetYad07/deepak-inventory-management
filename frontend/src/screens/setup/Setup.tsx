@@ -13,13 +13,13 @@ const SCREENS = { workers: Workers, materials: Materials, products: Products, ra
 
 export function Setup({ section }: { section?: Section }) {
   const t = useText();
-  const Screen = section && SCREENS[section];
+  const Screen = section && section !== "corrections" && SCREENS[section];
   return (
     <>
       <a className="back" href={section ? "#/setup" : "#/account"}>
         ‹ {section ? t.setup.title : t.account.title}
       </a>
-      <h1>{section ? t.setup[section] : t.setup.title}</h1>
+      <h1>{section && section !== "corrections" ? t.setup[section] : t.setup.title}</h1>
       {Screen ? <Screen /> : <Home />}
     </>
   );

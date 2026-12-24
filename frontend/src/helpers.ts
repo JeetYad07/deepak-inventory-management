@@ -38,6 +38,11 @@ export function localDate(date = new Date()): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+export function moveDay(iso: string, days: number): string {
+  const [year, month, day] = iso.split("-").map(Number);
+  return localDate(new Date(year, month - 1, day + days));
+}
+
 export function formatNumber(value: string | number): string {
   return Number(value).toLocaleString("en-IN", { maximumFractionDigits: 3 });
 }
