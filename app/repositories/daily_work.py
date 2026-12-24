@@ -2,7 +2,7 @@ import uuid
 from datetime import date
 from decimal import Decimal
 from typing import Collection, Dict, List, Optional
-from sqlalchemy import and_, desc, func, or_, select
+from sqlalchemy import and_, desc, func, or_, select, update
 from sqlalchemy.orm import Session, joinedload
 
 from app.models.daily_work import DailyWorkEntry, EntryMethod, WorkRate, WorkerPayment
@@ -49,8 +49,25 @@ class WorkRateRepository(BaseRepository[WorkRate]):
             rates.setdefault(work_type_id, rate)
         return rates
 
+    def end_own_rates(
+        self, work_type_id: uuid.UUID, product_id: uuid.UUID, product_size_id: Optional[uuid.UUID]
+    ) -> int:
+        """Switch off every rate of exactly this product or size, so an older one cannot come back."""
+        ended = self.db.execute(
+            update(WorkRate)
+            .where(
+                WorkRate.work_type_id == work_type_id,
+                WorkRate.product_id == product_id,
+                WorkRate.product_size_id == product_size_id,
+                WorkRate.is_active == True,
+            )
+            .values(is_active=False)
+        ).rowcount
+        self.db.commit()
+        return ended
+
     def list_rates(self, work_type_id: Optional[uuid.UUID] = None, active_only: bool = False) -> List[WorkRate]:
-        stmt = select(WorkRate).order_by(desc(WorkRate.effective_from))
+        stmt = select(WorkRate).order_by(desc(WorkRate.effective_from), desc(WorkRate.created_at))
         if work_type_id:
             stmt = stmt.where(WorkRate.work_type_id == work_type_id)
         if active_only:

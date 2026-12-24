@@ -11,6 +11,8 @@ from app.core.dependencies import (
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.daily_work import (
+    EndedRates,
+    OwnRateScope,
     WorkRateCreate,
     WorkRateResponse,
     WorkRateUpdate,
@@ -46,6 +48,16 @@ def create_work_rate(
 ) -> WorkRateResponse:
     service = DailyWorkService(db)
     return service.create_work_rate(data)
+
+
+@rates_router.post("/end-own", response_model=EndedRates, summary="Return a product or size to the normal rate (Owner only)")
+def end_own_rates(
+    data: OwnRateScope,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(require_owner)],
+) -> EndedRates:
+    """Work already saved keeps the rate it was saved with."""
+    return DailyWorkService(db).end_own_rates(data)
 
 
 @rates_router.put("/{id}", response_model=WorkRateResponse, summary="Update work rate (Owner only)")

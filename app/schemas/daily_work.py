@@ -35,6 +35,17 @@ class WorkRateResponse(WorkRateBase):
     model_config = ConfigDict(from_attributes=True)
 
 
+class OwnRateScope(BaseModel):
+    """The product, or one size of it, whose own rates should stop."""
+    work_type_id: uuid.UUID
+    product_id: uuid.UUID
+    product_size_id: Optional[uuid.UUID] = None
+
+
+class EndedRates(BaseModel):
+    ended: int
+
+
 # --- Daily Work Entries ---
 class DailyWorkEntryResponse(BaseModel):
     id: uuid.UUID
