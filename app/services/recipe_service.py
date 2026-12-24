@@ -1,6 +1,6 @@
 import uuid
 from decimal import Decimal
-from typing import List
+from typing import Collection, Dict, List, Tuple
 from fastapi import HTTPException, status
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session, joinedload
@@ -64,6 +64,31 @@ class RecipeService:
         self.db.commit()
         return self.get_recipe(product_id, size_id)
 
+    def on_hand(self, size_ids: Collection[uuid.UUID]) -> Dict[Tuple[uuid.UUID, uuid.UUID], Tuple[Decimal, Decimal]]:
+        """What is in the warehouse and with workers, by product size and component."""
+        outstanding = (
+            MaterialIssueItem.quantity_issued
+            - MaterialIssueItem.quantity_returned
+            - MaterialIssueItem.quantity_consumed
+            - MaterialIssueItem.quantity_scrapped
+        )
+        zero = Decimal("0.000")
+        found = {
+            (size_id, component_id): (quantity, zero)
+            for size_id, component_id, quantity in self.db.execute(
+                select(ComponentStock.product_size_id, ComponentStock.component_id, ComponentStock.quantity)
+                .where(ComponentStock.product_size_id.in_(size_ids))
+            )
+        }
+        for size_id, component_id, held in self.db.execute(
+            select(MaterialIssue.product_size_id, MaterialIssueItem.component_id, func.sum(outstanding))
+            .join(MaterialIssueItem.issue)
+            .where(MaterialIssue.product_size_id.in_(size_ids))
+            .group_by(MaterialIssue.product_size_id, MaterialIssueItem.component_id)
+        ):
+            found[size_id, component_id] = (found.get((size_id, component_id), (zero, zero))[0], held)
+        return found
+
     def get_material_requirement(
         self, product_id: uuid.UUID, size_id: uuid.UUID, quantity: Decimal
     ) -> MaterialRequirementResponse:
@@ -76,33 +101,12 @@ class RecipeService:
                 detail="No recipe has been set for this product size."
             )
 
-        warehouse = dict(
-            self.db.execute(
-                select(ComponentStock.component_id, ComponentStock.quantity)
-                .where(ComponentStock.product_size_id == size_id)
-            ).all()
-        )
-        outstanding = (
-            MaterialIssueItem.quantity_issued
-            - MaterialIssueItem.quantity_returned
-            - MaterialIssueItem.quantity_consumed
-            - MaterialIssueItem.quantity_scrapped
-        )
-        with_workers = dict(
-            self.db.execute(
-                select(MaterialIssueItem.component_id, func.sum(outstanding))
-                .join(MaterialIssueItem.issue)
-                .where(MaterialIssue.product_size_id == size_id)
-                .group_by(MaterialIssueItem.component_id)
-            ).all()
-        )
-
+        on_hand = self.on_hand([size_id])
         zero = Decimal("0.000")
         items = []
         for item in recipe:
             required = item.quantity_per_piece * quantity
-            in_warehouse = warehouse.get(item.component_id, zero)
-            held = with_workers.get(item.component_id, zero)
+            in_warehouse, held = on_hand.get((size_id, item.component_id), (zero, zero))
             items.append(
                 MaterialRequirementItem(
                     component_id=item.component_id,
