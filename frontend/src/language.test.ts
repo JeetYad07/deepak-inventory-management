@@ -62,6 +62,14 @@ describe("server errors", () => {
       "24 Dec 2026 ke liye Fitting ka rate set nahi hai. Malik se bolo.",
     );
   });
+  it("explains factory setup problems", () => {
+    const say = (message: string) => translateServerError(message, "hinglish");
+    expect(say("This name is already used.")).toBe("Yeh naam pehle se hai. Doosra naam likho.");
+    expect(say("A material's unit cannot be changed. Switch it off and add a new one.")).toBe(
+      "Maal ka naap badal nahi sakta. Isse band karo aur naya jodo.",
+    );
+    expect(say("name: String should have at least 1 character")).toBe("Naam likho.");
+  });
   it("covers a database failure", () => {
     expect(translateServerError("A database error occurred while processing the request.", "hinglish")).toBe("Kaam nahi hua. Thodi der baad phir se karo.");
   });

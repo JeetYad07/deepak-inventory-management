@@ -1,15 +1,20 @@
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
-from typing import List, Optional
-from pydantic import BaseModel, ConfigDict, Field
+from typing import Annotated, List, Optional
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.models.master_data import WorkerStatus
 
 
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
+SizeName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)]
+Code = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)]
+
+
 # --- Product Size Schemas ---
 class ProductSizeBase(BaseModel):
-    size_name: str = Field(..., min_length=1, max_length=50)
+    size_name: SizeName
     is_active: bool = True
     piece_weight_grams: Optional[Decimal] = Field(None, gt=0, max_digits=10, decimal_places=3)
 
@@ -19,12 +24,14 @@ class ProductSizeCreate(ProductSizeBase):
 
 
 class ProductSizeUpdate(BaseModel):
-    size_name: Optional[str] = Field(None, min_length=1, max_length=50)
+    size_name: Optional[SizeName] = None
     is_active: Optional[bool] = None
     piece_weight_grams: Optional[Decimal] = Field(None, gt=0, max_digits=10, decimal_places=3)
 
 
+# Saved rows are always shown, even if they break a rule made later
 class ProductSizeResponse(ProductSizeBase):
+    size_name: str
     id: uuid.UUID
     product_id: uuid.UUID
     created_at: datetime
@@ -35,8 +42,8 @@ class ProductSizeResponse(ProductSizeBase):
 
 # --- Product Schemas ---
 class ProductBase(BaseModel):
-    code: str = Field(..., min_length=1, max_length=50)
-    name: str = Field(..., min_length=1, max_length=255)
+    code: Optional[Code] = None  # made by the server when left out
+    name: Name
     description: Optional[str] = None
     is_active: bool = True
 
@@ -46,13 +53,15 @@ class ProductCreate(ProductBase):
 
 
 class ProductUpdate(BaseModel):
-    code: Optional[str] = None
-    name: Optional[str] = None
+    code: Optional[Code] = None
+    name: Optional[Name] = None
     description: Optional[str] = None
     is_active: Optional[bool] = None
 
 
 class ProductResponse(ProductBase):
+    code: str
+    name: str
     id: uuid.UUID
     created_at: datetime
     updated_at: datetime
@@ -63,8 +72,8 @@ class ProductResponse(ProductBase):
 
 # --- Component Schemas ---
 class ComponentBase(BaseModel):
-    code: str = Field(..., min_length=1, max_length=50)
-    name: str = Field(..., min_length=1, max_length=255)
+    code: Optional[Code] = None  # made by the server when left out
+    name: Name
     description: Optional[str] = None
     default_unit: str = Field(default="PCS", max_length=20)
     is_active: bool = True
@@ -75,14 +84,16 @@ class ComponentCreate(ComponentBase):
 
 
 class ComponentUpdate(BaseModel):
-    code: Optional[str] = None
-    name: Optional[str] = None
+    code: Optional[Code] = None
+    name: Optional[Name] = None
     description: Optional[str] = None
     default_unit: Optional[str] = None
     is_active: Optional[bool] = None
 
 
 class ComponentResponse(ComponentBase):
+    code: str
+    name: str
     id: uuid.UUID
     created_at: datetime
     updated_at: datetime
@@ -92,8 +103,8 @@ class ComponentResponse(ComponentBase):
 
 # --- Worker Schemas ---
 class WorkerBase(BaseModel):
-    worker_code: str = Field(..., min_length=1, max_length=50)
-    name: str = Field(..., min_length=1, max_length=255)
+    worker_code: Optional[Code] = None  # made by the server when left out
+    name: Name
     phone: Optional[str] = None
     status: WorkerStatus = WorkerStatus.ACTIVE
     joining_date: Optional[date] = None
@@ -105,8 +116,8 @@ class WorkerCreate(WorkerBase):
 
 
 class WorkerUpdate(BaseModel):
-    worker_code: Optional[str] = None
-    name: Optional[str] = None
+    worker_code: Optional[Code] = None
+    name: Optional[Name] = None
     phone: Optional[str] = None
     status: Optional[WorkerStatus] = None
     joining_date: Optional[date] = None
@@ -114,6 +125,8 @@ class WorkerUpdate(BaseModel):
 
 
 class WorkerResponse(WorkerBase):
+    worker_code: str
+    name: str
     id: uuid.UUID
     created_at: datetime
     updated_at: datetime
@@ -123,8 +136,8 @@ class WorkerResponse(WorkerBase):
 
 # --- Work Type Schemas ---
 class WorkTypeBase(BaseModel):
-    code: str = Field(..., min_length=1, max_length=50)
-    name: str = Field(..., min_length=1, max_length=255)
+    code: Optional[Code] = None  # made by the server when left out
+    name: Name
     description: Optional[str] = None
     is_active: bool = True
 
@@ -134,13 +147,15 @@ class WorkTypeCreate(WorkTypeBase):
 
 
 class WorkTypeUpdate(BaseModel):
-    code: Optional[str] = None
-    name: Optional[str] = None
+    code: Optional[Code] = None
+    name: Optional[Name] = None
     description: Optional[str] = None
     is_active: Optional[bool] = None
 
 
 class WorkTypeResponse(WorkTypeBase):
+    code: str
+    name: str
     id: uuid.UUID
     created_at: datetime
     updated_at: datetime

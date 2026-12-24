@@ -31,30 +31,51 @@ from app.schemas.master_data import (
 )
 
 
+def next_code(repo, prefix: str) -> str:
+    """The first free code, such as W-012."""
+    number = repo.count() + 1
+    while repo.get_by_code(f"{prefix}-{number:03d}"):
+        number += 1
+    return f"{prefix}-{number:03d}"
+
+
+def require_free_name(repo, name: Optional[str], is_active: Optional[bool], item=None) -> None:
+    """Two items in use may not share a name. One that is switched off does not count."""
+    if item:
+        renamed = name is not None and name.lower() != item.name.lower()
+        switched_on = bool(is_active) and not item.is_active
+        if not renamed and not switched_on:
+            return
+        name = name or item.name
+        is_active = item.is_active if is_active is None else is_active
+    if is_active and repo.name_in_use(name, item.id if item else None):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="This name is already used.")
+
+
 class ProductService:
     def __init__(self, db: Session):
         self.db = db
         self.repo = ProductRepository(db)
 
     def create_product(self, data: ProductCreate) -> Product:
-        existing = self.repo.get_by_code(data.code)
+        require_free_name(self.repo, data.name, data.is_active)
+        existing = data.code and self.repo.get_by_code(data.code)
         if existing:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"Product with code '{data.code}' already exists."
             )
         product = Product(
-            code=data.code.strip(),
-            name=data.name.strip(),
+            code=data.code or next_code(self.repo, "P"),
+            name=data.name,
             description=data.description,
             is_active=data.is_active
         )
         created = self.repo.create(product)
         if data.initial_sizes:
-            for size_name in data.initial_sizes:
-                size_clean = str(size_name).strip()
-                if size_clean:
-                    self.repo.add_size(created.id, size_clean)
+            for size_name in dict.fromkeys(name.strip() for name in data.initial_sizes):
+                if size_name:
+                    self.repo.add_size(created.id, size_name)
         return self.repo.get_with_sizes(created.id)
 
     def get_product(self, product_id: uuid.UUID) -> Product:
@@ -71,6 +92,7 @@ class ProductService:
 
     def update_product(self, product_id: uuid.UUID, data: ProductUpdate) -> Product:
         product = self.get_product(product_id)
+        require_free_name(self.repo, data.name, data.is_active, product)
         if data.code and data.code.strip() != product.code:
             existing = self.repo.get_by_code(data.code)
             if existing and existing.id != product_id:
@@ -125,15 +147,16 @@ class ComponentService:
         self.repo = ComponentRepository(db)
 
     def create_component(self, data: ComponentCreate) -> Component:
-        existing = self.repo.get_by_code(data.code)
+        require_free_name(self.repo, data.name, data.is_active)
+        existing = data.code and self.repo.get_by_code(data.code)
         if existing:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"Component with code '{data.code}' already exists."
             )
         component = Component(
-            code=data.code.strip(),
-            name=data.name.strip(),
+            code=data.code or next_code(self.repo, "M"),
+            name=data.name,
             description=data.description,
             default_unit=data.default_unit.strip().upper(),
             is_active=data.is_active
@@ -154,6 +177,12 @@ class ComponentService:
 
     def update_component(self, component_id: uuid.UUID, data: ComponentUpdate) -> Component:
         comp = self.get_component(component_id)
+        require_free_name(self.repo, data.name, data.is_active, comp)
+        if data.default_unit and data.default_unit.strip().upper() != comp.default_unit:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="A material's unit cannot be changed. Switch it off and add a new one."
+            )
         if data.code and data.code.strip() != comp.code:
             existing = self.repo.get_by_code(data.code)
             if existing and existing.id != component_id:
@@ -161,7 +190,7 @@ class ComponentService:
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail=f"Component with code '{data.code}' already exists."
                 )
-        update_data = data.model_dump(exclude_unset=True)
+        update_data = data.model_dump(exclude_unset=True, exclude={"default_unit"})
         return self.repo.update(comp, update_data)
 
 
@@ -171,15 +200,15 @@ class WorkerService:
         self.repo = WorkerRepository(db)
 
     def create_worker(self, data: WorkerCreate) -> Worker:
-        existing = self.repo.get_by_code(data.worker_code)
+        existing = data.worker_code and self.repo.get_by_code(data.worker_code)
         if existing:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"Worker with code '{data.worker_code}' already exists."
             )
         worker = Worker(
-            worker_code=data.worker_code.strip(),
-            name=data.name.strip(),
+            worker_code=data.worker_code or next_code(self.repo, "W"),
+            name=data.name,
             phone=data.phone.strip() if data.phone else None,
             status=data.status,
             joining_date=data.joining_date,
@@ -218,15 +247,16 @@ class WorkTypeService:
         self.repo = WorkTypeRepository(db)
 
     def create_work_type(self, data: WorkTypeCreate) -> WorkType:
-        existing = self.repo.get_by_code(data.code)
+        require_free_name(self.repo, data.name, data.is_active)
+        existing = data.code and self.repo.get_by_code(data.code)
         if existing:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"Work type with code '{data.code}' already exists."
             )
         work_type = WorkType(
-            code=data.code.strip(),
-            name=data.name.strip(),
+            code=data.code or next_code(self.repo, "K"),
+            name=data.name,
             description=data.description,
             is_active=data.is_active
         )
@@ -246,6 +276,7 @@ class WorkTypeService:
 
     def update_work_type(self, work_type_id: uuid.UUID, data: WorkTypeUpdate) -> WorkType:
         wt = self.get_work_type(work_type_id)
+        require_free_name(self.repo, data.name, data.is_active, wt)
         if data.code and data.code.strip() != wt.code:
             existing = self.repo.get_by_code(data.code)
             if existing and existing.id != work_type_id:
