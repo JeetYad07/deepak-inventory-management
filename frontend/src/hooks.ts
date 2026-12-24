@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { api } from "./api";
 import { useText } from "./language";
 import type { Component, Product, User, Worker, WorkType } from "./types";
@@ -44,6 +44,21 @@ export function useMasters() {
     componentName,
     sizeKeys,
   };
+}
+
+/** Runs whenever someone comes back to the app, which can stay open for weeks. */
+export function useOnReturn(action: () => void) {
+  const latest = useRef(action);
+  useEffect(() => {
+    latest.current = action;
+  });
+  useEffect(() => {
+    const act = () => {
+      if (document.visibilityState === "visible") latest.current();
+    };
+    document.addEventListener("visibilitychange", act);
+    return () => document.removeEventListener("visibilitychange", act);
+  }, []);
 }
 
 type LoadState<T> = { path: string | null; data?: T; error?: string };

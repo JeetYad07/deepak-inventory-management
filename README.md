@@ -203,6 +203,7 @@ Base URL: `/api/v1`
 | | POST | `/work-rates/end-own` | OWNER | Return a product or size to the normal rate |
 | | POST | `/worker-payments` | SUPERVISOR/OWNER | Record payment to worker |
 | **Factory Setup** | GET | `/setup/summary` | OWNER | Counts, and what is still missing |
+| **Dashboard** | GET | `/dashboard` | OWNER | The day's figures and what needs an answer |
 | **Processing** | POST | `/processing-batches` | SUPERVISOR/OWNER | Record machine raw input & output |
 | | GET | `/processing-batches` | Authenticated | List machine processing batches |
 | | GET | `/processing-batches/{id}` | Authenticated | Get batch with component outputs |
@@ -323,6 +324,8 @@ Every code it adds starts with `DEMO-`. Use a separate test database: the record
 The app opens in Hinglish. The **English** link at the top, and on the sign-in page, switches the language, and the phone remembers the choice. All wording is in `frontend/src/texts.ts`; translated server errors are in `frontend/src/serverErrors.ts`.
 
 A phone-friendly web app for daily entry lives in `frontend/`. It covers daily work, material, production, quality checks, packing, stock, corrections and wages.
+
+The owner's first page is **Aaj** (Today): what needs an answer, the day's production and wages, and the total still to pay. It warns when a size has material for less than three days, at the pace of the last seven. The home icon leads back to it.
 
 Owners set the factory up under **Factory setup** on the account page: workers, materials, products with their sizes and the materials for one piece, and types of work with their rates. The page shows what is still missing. Codes are made automatically, and nothing is deleted, only switched off. A new rate applies from its start date, and work already saved keeps its old rate. Enter opening stock under **Stock > Corrections**.
 

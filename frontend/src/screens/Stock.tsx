@@ -3,11 +3,12 @@ import { api } from "../api";
 import { filledRows, formatNumber, groupBy } from "../helpers";
 import { useLoad, useMasters, useSave } from "../hooks";
 import { useText } from "../language";
+import type { Section } from "../pages";
 import type { Adjustment, Stock as StockRow } from "../types";
 import { Choice, Field, Line, Loaded, Notice, Picker, QuantityLine, SaveForm, SizePicker } from "../ui";
 
-export function Stock() {
-  const [part, setPart] = useState<"stock" | "corrections">("stock");
+export function Stock({ section }: { section?: Section }) {
+  const [part, setPart] = useState<"stock" | "corrections">(section === "corrections" ? "corrections" : "stock");
   const t = useText();
   return (
     <>

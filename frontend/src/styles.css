@@ -316,6 +316,49 @@ button:disabled {
   text-decoration: none;
 }
 
+/* Aaj */
+.cover .home {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #fff;
+  text-decoration: none;
+}
+.cover .home[aria-current] .icon {
+  color: var(--haldi);
+}
+.cover strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.day {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.day h1 {
+  flex: 1;
+}
+.day h1 small {
+  display: block;
+}
+.day button {
+  width: 3rem;
+  min-height: 3rem;
+  border: 1px solid var(--ink);
+  border-radius: 4px;
+  background: var(--page);
+  font-size: 1.5rem;
+}
+.day button:disabled {
+  cursor: default;
+  opacity: 0.35;
+}
+
 /* Factory setup */
 a.line {
   color: inherit;

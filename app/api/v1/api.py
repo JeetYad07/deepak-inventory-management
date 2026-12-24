@@ -3,6 +3,7 @@ from app.api.v1.endpoints import (
     auth,
     components,
     daily_work,
+    dashboard,
     inventory,
     material_issues,
     packing,
@@ -26,6 +27,7 @@ api_router.include_router(components.router, prefix="/components", tags=["Compon
 api_router.include_router(workers.router, prefix="/workers", tags=["Workers"])
 api_router.include_router(worker_stock.router, prefix="/workers", tags=["Workers"])
 api_router.include_router(work_types.router, prefix="/work-types", tags=["Work Types"])
+api_router.include_router(dashboard.router, prefix="/dashboard", tags=["Dashboard"])
 api_router.include_router(setup.router, prefix="/setup", tags=["Factory Setup"])
 api_router.include_router(processing.router, prefix="/processing-batches", tags=["Machine Processing"])
 api_router.include_router(segregation.router, prefix="/segregation-batches", tags=["Segregation"])

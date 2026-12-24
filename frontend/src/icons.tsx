@@ -38,6 +38,12 @@ export const Tick = () => (
   </Icon>
 );
 
+export const HomeIcon = () => (
+  <Icon>
+    <path d="M3 11.5L12 4l9 7.5M6 9.5V20h12V9.5M10 20v-6h4v6" />
+  </Icon>
+);
+
 export const PersonIcon = () => (
   <Icon>
     <path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0" />

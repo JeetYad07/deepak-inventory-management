@@ -3,18 +3,24 @@ import type { User } from "./types";
 export const TAB_IDS = ["work", "material", "production", "stock", "wages"] as const;
 export const SECTIONS = ["workers", "materials", "products", "rates"] as const;
 
-export type Page = (typeof TAB_IDS)[number] | "account" | "setup";
-export type Section = (typeof SECTIONS)[number];
+export type Page = (typeof TAB_IDS)[number] | "today" | "account" | "setup";
+export type Section = (typeof SECTIONS)[number] | "corrections";
 
-const PAGES: readonly Page[] = [...TAB_IDS, "account", "setup"];
+const PAGES: readonly Page[] = ["today", ...TAB_IDS, "account", "setup"];
+const PARTS: Partial<Record<Page, readonly Section[]>> = { setup: SECTIONS, stock: ["corrections"] };
 
-/** Reads an address such as #/setup/workers. */
-export function parsePage(hash: string): { page: Page; section?: Section } {
+/** Reads an address such as #/setup/workers. An unknown one gives no page. */
+export function parsePage(hash: string): { page?: Page; section?: Section } {
   const [name, part] = hash.replace("#/", "").split("/");
-  const page = PAGES.find((p) => p === name) ?? "work";
-  const section = page === "setup" ? SECTIONS.find((s) => s === part) : undefined;
+  const page = PAGES.find((p) => p === name);
+  if (!page) return {};
+  const section = PARTS[page]?.find((s) => s === part);
   return section ? { page, section } : { page };
 }
 
-export const allowedPage = (page: Page, role: User["role"]): Page =>
-  page === "setup" && role !== "OWNER" ? "account" : page;
+/** The page to show: the one asked for, if this person may see it. */
+export function allowedPage(page: Page | undefined, role: User["role"]): Page {
+  if (role === "OWNER") return page ?? "today";
+  if (page === "setup") return "account";
+  return page === undefined || page === "today" ? "work" : page;
+}

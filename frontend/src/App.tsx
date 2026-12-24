@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { api, clearToken, hasToken, setSignedOutHandler } from "./api";
-import { MastersContext, ReloadContext, SavedContext, type Masters } from "./hooks";
-import { PersonIcon, TabIcon } from "./icons";
+import { MastersContext, ReloadContext, SavedContext, useOnReturn, type Masters } from "./hooks";
+import { HomeIcon, PersonIcon, TabIcon } from "./icons";
 import { useText } from "./language";
 import { labelSameNames } from "./lists";
 import { allowedPage, parsePage, TAB_IDS, type Page } from "./pages";
@@ -11,11 +11,10 @@ import { Material } from "./screens/Material";
 import { Production } from "./screens/Production";
 import { Setup } from "./screens/setup/Setup";
 import { Stock } from "./screens/Stock";
+import { Today } from "./screens/Today";
 import { Wages } from "./screens/Wages";
 import { Work } from "./screens/Work";
 import { LanguageSwitch, SavedPanel } from "./ui";
-
-const TABS = { work: Work, material: Material, production: Production, stock: Stock, wages: Wages };
 
 async function loadMasters(): Promise<Masters> {
   const [user, products, components, workers, workTypes] = await Promise.all([
@@ -29,12 +28,19 @@ async function loadMasters(): Promise<Masters> {
 }
 
 /** The header and menu around every screen. */
-export function Shell(props: { page: Page; userName: string; children: ReactNode }) {
+export function Shell(props: { page: Page; userName: string; isOwner?: boolean; children: ReactNode }) {
   const t = useText();
   return (
     <>
       <header className="cover">
-        <strong>Factory register</strong>
+        {props.isOwner ? (
+          <a className="home" href="#/today" aria-label={t.today.title} aria-current={props.page === "today" ? "page" : undefined}>
+            <HomeIcon />
+            <strong>Factory register</strong>
+          </a>
+        ) : (
+          <strong>Factory register</strong>
+        )}
         <LanguageSwitch />
         <a
           className="account"
@@ -78,6 +84,13 @@ export function App() {
     setSaved(null);
   }, []);
 
+  /** Signing out on purpose. The next person starts on their own first page. */
+  const leave = () => {
+    history.replaceState(null, "", location.pathname);
+    setRoute({});
+    signOut();
+  };
+
   const load = useCallback(() => {
     setError("");
     const mine = ++latest.current;
@@ -103,14 +116,9 @@ export function App() {
   }, [signedIn, load]);
   // A phone can stay signed in for weeks, so new workers and rates are fetched on every return
   const ready = masters !== null;
-  useEffect(() => {
-    if (!ready) return;
-    const refresh = () => {
-      if (document.visibilityState === "visible") void reload();
-    };
-    document.addEventListener("visibilitychange", refresh);
-    return () => document.removeEventListener("visibilitychange", refresh);
-  }, [ready, reload]);
+  useOnReturn(() => {
+    if (ready) void reload();
+  });
   useEffect(() => {
     const follow = () => {
       setRoute(parsePage(location.hash));
@@ -141,14 +149,18 @@ export function App() {
     );
 
   const page = allowedPage(route.page, masters.user.role);
-  const Screen = page === "account" || page === "setup" ? null : TABS[page];
   return (
     <MastersContext.Provider value={masters}>
       <ReloadContext.Provider value={reload}>
         <SavedContext.Provider value={setSaved}>
-          <Shell page={page} userName={masters.user.full_name}>
-            {Screen && <Screen />}
-            {page === "account" && <Account onSignOut={signOut} />}
+          <Shell page={page} userName={masters.user.full_name} isOwner={masters.user.role === "OWNER"}>
+            {page === "today" && <Today />}
+            {page === "work" && <Work />}
+            {page === "material" && <Material />}
+            {page === "production" && <Production />}
+            {page === "stock" && <Stock key={route.section} section={route.section} />}
+            {page === "wages" && <Wages />}
+            {page === "account" && <Account onSignOut={leave} />}
             {page === "setup" && <Setup key={route.section} section={route.section} />}
           </Shell>
           <SavedPanel message={saved} onClose={closeSaved} />
