@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { api } from "../api";
-import { allUsed, filledRows, formatDate, formatNumber, groupBy, localDate, round3 } from "../helpers";
+import { allUsed, checkHeld, filledRows, formatDate, formatNumber, groupBy, localDate, round3 } from "../helpers";
 import { useLoad, useMasters, useSave } from "../hooks";
 import { useText } from "../language";
 import type { HeldItem, RecipeItem, SegregationBatch, Stock } from "../types";
@@ -152,20 +152,22 @@ function HeldIssue(props: { issueId: string; items: HeldItem[]; onSaved: () => v
         saving={saving}
         button={t.material.saveBack}
         onSave={async () => {
+          const rows = filledRows(quantities);
+          checkHeld(props.items, quantities);
           await api("POST", `/material-issues/${props.issueId}/returns`, {
             return_date: localDate(),
-            items: filledRows(quantities).map(([key, quantity]) => {
+            items: rows.map(([key, quantity]) => {
               const [material_issue_item_id, movement_type] = key.split("|");
               return { material_issue_item_id, movement_type, quantity };
             }),
           });
           setQuantities({});
           props.onSaved();
-          return t.material.backSaved;
+          return rows.some(([key]) => key.endsWith("|RETURN")) ? t.material.backSaved : t.material.usedSaved;
         }}
       >
         <div className="buttons">
-          <button type="button" onClick={() => setQuantities(allUsed(props.items))}>
+          <button type="button" onClick={() => setQuantities(allUsed(props.items, quantities))}>
             {t.material.allUsed}
           </button>
         </div>

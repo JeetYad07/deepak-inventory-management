@@ -12,14 +12,14 @@ export function recentFirst<T extends { id: string }>(rows: T[], recent: string[
   return [...rows].sort((a, b) => place(a) - place(b));
 }
 
-/** Rows whose name matches, plus every row with something typed in it. */
+/** Rows whose name matches, plus every row typed in since the last save, even if now empty. */
 export function matching<T extends { id: string; name: string }>(
   rows: T[],
   search: string,
   typed: Record<string, string>,
 ): T[] {
   const wanted = search.trim().toLowerCase();
-  return rows.filter((row) => row.name.toLowerCase().includes(wanted) || typed[row.id]?.trim());
+  return rows.filter((row) => row.name.toLowerCase().includes(wanted) || row.id in typed);
 }
 
 export function readRecent(kind: Kind): string[] {

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { allUsed, errorText, filledRows, formatNumber, groupBy, localDate, piecesToCheck } from "./helpers";
+import { allUsed, checkHeld, errorText, filledRows, formatNumber, groupBy, localDate, piecesToCheck } from "./helpers";
 import { setLanguage } from "./language";
 
 beforeEach(() => setLanguage("en"));
@@ -54,11 +54,22 @@ it("groups rows in the order they first appear", () => {
   expect(groupBy(rows, (r) => r.k)).toEqual([["b", [rows[0], rows[2]]], ["a", [rows[1]]]]);
 });
 
-it("marks everything a worker still holds as used, and nothing else", () => {
+describe("taking material back", () => {
   const items = [
-    { material_issue_item_id: "a", outstanding: "40.000" },
-    { material_issue_item_id: "b", outstanding: "0.000" },
-    { material_issue_item_id: "c", outstanding: "2.500" },
+    { material_issue_item_id: "a", component_name: "Cap", outstanding: "40.000" },
+    { material_issue_item_id: "b", component_name: "Washer", outstanding: "0.000" },
+    { material_issue_item_id: "c", component_name: "Goli", outstanding: "2.500" },
   ];
-  expect(allUsed(items)).toEqual({ "a|CONSUMPTION": "40", "c|CONSUMPTION": "2.5" });
+  it("marks everything still held as used", () => {
+    expect(allUsed(items, {})).toEqual({ "a|CONSUMPTION": "40", "c|CONSUMPTION": "2.5" });
+  });
+  it("keeps returned and scrap, and uses only the rest", () => {
+    const typed = { "a|CONSUMPTION": "1", "a|RETURN": "5", "a|SCRAP": "2", "c|RETURN": "9" };
+    expect(allUsed(items, typed)).toEqual({ "a|CONSUMPTION": "33", "a|RETURN": "5", "a|SCRAP": "2", "c|RETURN": "9" });
+  });
+  it("names the component when more is typed than the worker holds", () => {
+    expect(() => checkHeld(items, { "a|CONSUMPTION": "40", "a|RETURN": "5" })).toThrow("Cap: you entered 45, but the worker holds 40.");
+    expect(() => checkHeld(items, { "a|CONSUMPTION": "35", "a|RETURN": "5" })).not.toThrow();
+    expect(() => checkHeld([{ ...items[0], outstanding: "0.300" }], { "a|CONSUMPTION": "0.1", "a|RETURN": "0.2" })).not.toThrow();
+  });
 });

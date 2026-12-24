@@ -69,11 +69,26 @@ export function groupBy<T>(rows: T[], key: (row: T) => string): [string, T[]][] 
   return [...groups];
 }
 
-/** Take back quantities for "everything was used". Replaces whatever was typed, so totals never exceed what is held. */
-export function allUsed(items: Pick<HeldItem, "material_issue_item_id" | "outstanding">[]): Record<string, string> {
-  return Object.fromEntries(
-    items
-      .filter((i) => Number(i.outstanding) > 0)
-      .map((i) => [`${i.material_issue_item_id}|CONSUMPTION`, String(Number(i.outstanding))]),
-  );
+type Held = Pick<HeldItem, "material_issue_item_id" | "outstanding">;
+
+const typedNumber = (values: Record<string, string>, item: Held, type: string) =>
+  Number(values[`${item.material_issue_item_id}|${type}`]) || 0;
+
+/** Fills Used with whatever is left after the returned and scrap amounts already typed. */
+export function allUsed(items: Held[], typed: Record<string, string>): Record<string, string> {
+  const filled = Object.fromEntries(Object.entries(typed).filter(([key]) => !key.endsWith("|CONSUMPTION")));
+  for (const item of items) {
+    const left = round3(Number(item.outstanding) - typedNumber(typed, item, "RETURN") - typedNumber(typed, item, "SCRAP"));
+    if (left > 0) filled[`${item.material_issue_item_id}|CONSUMPTION`] = String(left);
+  }
+  return filled;
+}
+
+/** Refuses more than the worker holds, naming the component. */
+export function checkHeld(items: (Held & Pick<HeldItem, "component_name">)[], typed: Record<string, string>) {
+  for (const item of items) {
+    const total = round3(["CONSUMPTION", "RETURN", "SCRAP"].reduce((sum, type) => sum + typedNumber(typed, item, type), 0));
+    if (total > Number(item.outstanding))
+      throw new Error(texts().material.tooMuch(item.component_name, formatNumber(total), formatNumber(item.outstanding)));
+  }
 }

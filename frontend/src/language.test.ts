@@ -57,6 +57,15 @@ describe("server errors", () => {
       ),
     ).toBe("Zyada pieces likhe hain. Total 110 ho raha hai, lekin bane sirf 100 the.");
   });
+  it("says which day has no rate", () => {
+    expect(translateServerError("No active work rate for operation 'Fitting' in effect on 2026-12-24.", "hinglish")).toBe(
+      "24 Dec 2026 ke liye Fitting ka rate set nahi hai. Malik se bolo.",
+    );
+  });
+  it("covers a refused email and a database failure", () => {
+    expect(translateServerError("email: value is not a valid email address: The part after the @-sign is not valid.", "hinglish")).toBe("Email sahi nahi hai.");
+    expect(translateServerError("A database error occurred while processing the request.", "hinglish")).toBe("Kaam nahi hua. Thodi der baad phir se karo.");
+  });
   it("leaves English alone", () => {
     expect(translateServerError(stock, "en")).toBe(stock);
   });

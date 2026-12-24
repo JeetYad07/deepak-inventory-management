@@ -1,4 +1,4 @@
-import { formatNumber as n } from "./helpers";
+import { formatDate, formatNumber as n } from "./helpers";
 import type { Language } from "./language";
 
 type Rule = {
@@ -11,6 +11,12 @@ type Rule = {
 const MOVEMENT: Record<string, string> = { CONSUMPTION: "Laga", RETURN: "Wapas", SCRAP: "Kharab" };
 
 export const RULES: Rule[] = [
+  { match: /^email: /, say: () => "Email sahi nahi hai." },
+  {
+    source: "A database error occurred while processing the request.",
+    match: /^A database error occurred/,
+    say: () => "Kaam nahi hua. Thodi der baad phir se karo.",
+  },
   {
     source: "Incorrect email or password",
     match: /^Incorrect email or password/,
@@ -49,8 +55,8 @@ export const RULES: Rule[] = [
   },
   {
     source: "No active work rate for operation '",
-    match: /^No active work rate for operation '(.+)' in effect/,
-    say: (operation) => `${operation} ka rate set nahi hai. Malik se bolo.`,
+    match: /^No active work rate for operation '(.+)' in effect on (\d{4}-\d\d-\d\d)/,
+    say: (operation, day) => `${formatDate(day)} ke liye ${operation} ka rate set nahi hai. Malik se bolo.`,
   },
   {
     source: "Cannot record work for inactive worker '",

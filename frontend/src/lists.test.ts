@@ -17,7 +17,9 @@ describe("search", () => {
   });
   it("never hides a row with something typed in it", () => {
     expect(ids(matching([ram, shyam], "ram", { 2: "40" }))).toEqual(["1", "2"]);
-    expect(ids(matching([ram, shyam], "ram", { 2: " " }))).toEqual(["1"]);
+  });
+  it("keeps a row whose number was just erased, so it can be corrected", () => {
+    expect(ids(matching([ram, shyam], "ram", { 2: "" }))).toEqual(["1", "2"]);
   });
   it("shows everyone when empty", () => {
     expect(ids(matching([ram, shyam], "", {}))).toEqual(["1", "2"]);
