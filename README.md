@@ -323,7 +323,7 @@ Every code it adds starts with `DEMO-`. Use a separate test database: the record
 
 The app opens in Hinglish. The **English** link at the top, and on the sign-in page, switches the language, and the phone remembers the choice. All wording is in `frontend/src/texts.ts`; translated server errors are in `frontend/src/serverErrors.ts`.
 
-A phone-friendly web app for daily entry lives in `frontend/`. It covers daily work, material, production, quality checks, packing, stock, corrections and wages.
+A phone-friendly web app for daily entry lives in `frontend/`. Its own guide is [frontend/README.md](frontend/README.md). It covers daily work, material, production, quality checks, packing, stock, corrections and wages.
 
 The owner's first page is **Aaj** (Today): what needs an answer, the day's production and wages, and the total still to pay. Below that are a chart of the last seven days, a chart of the products made in them, the workers of the day, and how long material will last. A size counts as low when its material covers less than three days, at the pace of the last thirty. The home icon leads back to it.
 
