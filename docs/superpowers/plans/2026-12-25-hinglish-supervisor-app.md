@@ -24,7 +24,7 @@
 
 | English | Hinglish |
 |---|---|
-| Work / Material / Production / Stock / Wages (tabs) | Kaam / Maal / Banana / Stock / Paisa |
+| Work / Material / Production / Stock / Wages (tabs) | Kaam / Maal / Production / Stock / Paisa |
 | Worker / Operation | Karigar / Kaam ka type |
 | Product and size | Product aur size |
 | Date / Choose | Tareekh / Chuno |
