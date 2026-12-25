@@ -5,14 +5,14 @@ import { useLoad, useMasters, useSave } from "../hooks";
 import { useText } from "../language";
 import type { Section } from "../pages";
 import type { Adjustment, Stock as StockRow } from "../types";
-import { Choice, Field, Line, Loaded, Notice, Picker, QuantityLine, SaveForm, SizePicker } from "../ui";
+import { Choice, Field, Line, Loaded, Notice, Picker, QuantityLine, SaveForm, SizePicker, TabTitle } from "../ui";
 
 export function Stock({ section }: { section?: Section }) {
   const [part, setPart] = useState<"stock" | "corrections">(section === "corrections" ? "corrections" : "stock");
   const t = useText();
   return (
     <>
-      <h1>{t.stock.title}</h1>
+      <TabTitle tab="stock" />
       <Choice options={[["stock", t.stock.inStock], ["corrections", t.stock.corrections]]} value={part} onChange={setPart} />
       {part === "stock" ? <InStock /> : <Corrections />}
     </>

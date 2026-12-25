@@ -5,7 +5,12 @@ import { setLanguage } from "./language";
 import { MastersContext, type Masters } from "./hooks";
 import { Account } from "./screens/Account";
 import { Login } from "./screens/Login";
-import { MaterialResult } from "./screens/Production";
+import { Material } from "./screens/Material";
+import { MaterialResult, Production } from "./screens/Production";
+import { Stock } from "./screens/Stock";
+import { Wages } from "./screens/Wages";
+import { Work } from "./screens/Work";
+import { en, hinglish } from "./texts";
 import { LanguageSwitch, PasswordField, SavedPanel } from "./ui";
 
 const nothing = () => {};
@@ -99,6 +104,20 @@ describe("the material check answer", () => {
     const answer = html(<MaterialResult result={{ can_produce: true, items: [{ ...item, shortage: "0" }] }} pieces="10" />);
     expect(answer).toContain("notice ok");
     expect(answer).toContain("Poora hai");
+  });
+});
+
+describe("what each tab is for", () => {
+  const user = { full_name: "Ram", username: "ram", email: null, role: "OWNER" as const, can_pay: false };
+  const masters: Masters = { user, products: [], components: [], workers: [], workTypes: [] };
+  it.each([
+    [<Work />, "work"], [<Material />, "material"], [<Production />, "production"], [<Stock />, "stock"], [<Wages />, "wages"],
+  ] as const)("is said under the title, in both languages: %#", (screen, tab) => {
+    const page = () => html(<MastersContext.Provider value={masters}>{screen}</MastersContext.Provider>);
+    expect(page()).toContain(`${hinglish[tab].title}</h1><p class="hint">${hinglish[tab].about}</p>`);
+    setLanguage("en");
+    expect(page()).toContain(`${en[tab].title}</h1><p class="hint">${en[tab].about}</p>`);
+    expect(en[tab].about).not.toBe(hinglish[tab].about);
   });
 });
 
