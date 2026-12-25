@@ -4,14 +4,14 @@ import { filledRows, formatDate, formatNumber, localDate, piecesToCheck, round3 
 import { useLoad, useMasters, useSave } from "../hooks";
 import { useText } from "../language";
 import type { PackingRecord, ProductionBatch, Requirement } from "../types";
-import { Choice, DateField, Line, Loaded, Notice, QuantityLine, SaveForm, SizePicker } from "../ui";
+import { Choice, DateField, Line, Loaded, Notice, QuantityLine, SaveForm, SizePicker, TabTitle } from "../ui";
 
 export function Production() {
   const [part, setPart] = useState<"batches" | "new" | "check">("batches");
   const t = useText();
   return (
     <>
-      <h1>{t.production.title}</h1>
+      <TabTitle tab="production" />
       <Choice
         options={[["batches", t.production.batches], ["new", t.production.newBatch], ["check", t.production.enough]]}
         value={part}

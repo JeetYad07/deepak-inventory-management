@@ -5,14 +5,14 @@ import { useLoad, useMasters, useSave } from "../hooks";
 import { useText } from "../language";
 import { inUseOrTyped, withLeavers } from "../lists";
 import type { HeldItem, RecipeItem, SegregationBatch, Stock } from "../types";
-import { Choice, DateField, Field, Line, Loaded, Picker, QuantityLine, SaveForm, SizePicker } from "../ui";
+import { Choice, DateField, Field, Line, Loaded, Picker, QuantityLine, SaveForm, SizePicker, TabTitle } from "../ui";
 
 export function Material() {
   const [part, setPart] = useState<"give" | "back" | "in">("give");
   const t = useText();
   return (
     <>
-      <h1>{t.material.title}</h1>
+      <TabTitle tab="material" />
       <Choice
         options={[["give", t.material.give], ["back", t.material.takeBack], ["in", t.material.addToStock]]}
         value={part}

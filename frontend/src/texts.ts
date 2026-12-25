@@ -70,6 +70,7 @@ export const en = {
 
   work: {
     title: "Daily work",
+    about: "Write how much work each worker did. Wages are added up automatically.",
     oneWorker: "One worker",
     oneOperation: "One operation",
     save: "Save work",
@@ -86,6 +87,7 @@ export const en = {
 
   material: {
     title: "Material",
+    about: "Give material to workers, take back what is left, and add new material to stock.",
     give: "Give to worker",
     takeBack: "Take back",
     addToStock: "Add to stock",
@@ -115,6 +117,7 @@ export const en = {
 
   production: {
     title: "Production",
+    about: "Write how many pieces were made, checked and packed.",
     batches: "Batches",
     newBatch: "New batch",
     enough: "Is there enough?",
@@ -152,6 +155,7 @@ export const en = {
 
   stock: {
     title: "Stock",
+    about: "See how much material is left. If the count is wrong, correct it here.",
     inStock: "In stock",
     corrections: "Corrections",
     empty: "Nothing in stock yet. Use Add to stock under Material.",
@@ -275,6 +279,7 @@ export const en = {
 
   wages: {
     title: "Wages",
+    about: "See what each worker earned, was paid and is still owed. Save payments here.",
     noWorkers: "No workers yet. The owner can add them.",
     earnedPaid: (earned: string, paid: string) => `Earned ${earned}, paid ${paid}`,
     advance: "paid in advance",
@@ -368,6 +373,7 @@ export const hinglish: Texts = {
 
   work: {
     title: "Roz ka kaam",
+    about: "Kis karigar ne kitna kaam kiya, yahan likho. Mazdoori apne aap judegi.",
     oneWorker: "Ek karigar",
     oneOperation: "Ek kaam",
     save: "Kaam save karo",
@@ -384,6 +390,7 @@ export const hinglish: Texts = {
 
   material: {
     title: "Maal",
+    about: "Karigar ko maal do, bacha hua wapas lo, aur naya maal stock mein daalo.",
     give: "Karigar ko do",
     takeBack: "Wapas lo",
     addToStock: "Stock mein daalo",
@@ -413,6 +420,7 @@ export const hinglish: Texts = {
 
   production: {
     title: "Production",
+    about: "Kitne pieces bane, check hue aur pack hue, yahan likho.",
     batches: "Batch",
     newBatch: "Naya batch",
     enough: "Maal poora hai?",
@@ -450,6 +458,7 @@ export const hinglish: Texts = {
 
   stock: {
     title: "Stock",
+    about: "Kitna maal bacha hai, yahan dekho. Ginti galat ho to yahin sudharo.",
     inStock: "Stock mein",
     corrections: "Ginti sudharo",
     empty: "Stock khaali hai. Maal mein jaakar Stock mein daalo dabao.",
@@ -573,6 +582,7 @@ export const hinglish: Texts = {
 
   wages: {
     title: "Paisa",
+    about: "Kis karigar ne kitna kamaya, kitna mila aur kitna baaki hai. Payment yahin save karo.",
     noWorkers: "Abhi koi karigar nahi hai. Malik jod sakte hain.",
     earnedPaid: (earned, paid) => `Kamaya ${earned}, mila ${paid}`,
     advance: "advance diya",

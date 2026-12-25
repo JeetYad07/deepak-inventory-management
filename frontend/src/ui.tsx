@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useMasters, type useSave } from "./hooks";
-import { Tick } from "./icons";
+import { Tick, type Tab } from "./icons";
 import { setLanguage, useLanguage, useText } from "./language";
 
 export function LanguageSwitch() {
@@ -232,6 +232,17 @@ type Save = ReturnType<typeof useSave>;
 export function Notice({ notice }: { notice: Save["notice"] }) {
   return (
     <div aria-live="polite">{notice && <p className={`notice ${notice.kind}`}>{notice.text}</p>}</div>
+  );
+}
+
+/** A tab's name, and in one line what it is for. */
+export function TabTitle({ tab }: { tab: Tab }) {
+  const t = useText();
+  return (
+    <div>
+      <h1>{t[tab].title}</h1>
+      <p className="hint">{t[tab].about}</p>
+    </div>
   );
 }
 

@@ -5,7 +5,7 @@ import { useLoad, useSave } from "../hooks";
 import { useText } from "../language";
 import { labelSameNames } from "../lists";
 import type { Earnings, EarningsRow, Payment } from "../types";
-import { Line, Loaded, Picker, QuantityLine, SaveForm } from "../ui";
+import { Line, Loaded, Picker, QuantityLine, SaveForm, TabTitle } from "../ui";
 
 const MODES = ["CASH", "UPI", "BANK_TRANSFER", "CHEQUE"] as const;
 
@@ -15,7 +15,7 @@ export function Wages() {
   const report = useLoad<EarningsRow[]>("/reports/worker-earnings");
   return (
     <>
-      <h1>{t.wages.title}</h1>
+      <TabTitle tab="wages" />
       <Loaded from={report} empty={t.wages.noWorkers}>
         {(rows) =>
           labelSameNames(rows.map((r) => ({ ...r, name: r.worker_name }))).map((w) => {
