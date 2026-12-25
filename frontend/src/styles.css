@@ -417,6 +417,8 @@ button:disabled {
 }
 .week {
   position: relative;
+  /* Keeps the bars' z-index in here, or they are painted over the tabs at the bottom of the screen */
+  isolation: isolate;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
 }
