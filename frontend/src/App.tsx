@@ -15,6 +15,7 @@ import { Today } from "./screens/Today";
 import { Wages } from "./screens/Wages";
 import { Work } from "./screens/Work";
 import { LanguageSwitch, SavedPanel } from "./ui";
+import { useSelfUpdate } from "./update";
 
 async function loadMasters(): Promise<Masters> {
   const [user, products, components, workers, workTypes] = await Promise.all([
@@ -75,6 +76,7 @@ export function App() {
   const latest = useRef(0);
   const [saved, setSaved] = useState<string | null>(null);
   const closeSaved = useCallback(() => setSaved(null), []);
+  useSelfUpdate(saved);
 
   const signOut = useCallback(() => {
     latest.current++;

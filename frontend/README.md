@@ -48,6 +48,7 @@ The browser only calls `/api` on its own address, and Vite passes that on to the
 | `texts.ts`, `language.ts` | All wording in English and Hinglish, and the language switch |
 | `serverErrors.ts` | Hinglish for the server's error messages |
 | `helpers.ts`, `lists.ts` | Dates, numbers, rupees and list handling |
+| `update.ts` | Moving an open app to the newest version |
 | `charts.tsx`, `screens/Charts.tsx` | Loading the charts, and drawing them |
 
 ## Rules to keep
@@ -67,4 +68,4 @@ The tests sit beside the code as `*.test.ts` and `*.test.tsx`. They check rules 
 
 There is no separate frontend hosting. The Docker image builds this folder and the backend serves it from the same address. Merging to `main` publishes the image and updates the live site ([details](../README.md#8-automatic-checks-and-free-hosting)).
 
-An app that is already open keeps running its old version until the page is reloaded.
+An app that is already open updates itself (`src/update.ts`): when someone returns to it and a newer version is live, it reloads. If something is typed, being saved, or a message is showing, it waits until they open another page.
