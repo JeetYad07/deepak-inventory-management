@@ -416,4 +416,4 @@ Render (`render.yaml`) runs the published image and builds nothing itself. GitHu
 
 - The service sleeps after 15 minutes without visitors, and the next visit then takes about a minute.
 - The database holds 1 GB, and stops until the next month if its monthly allowance runs out.
-- This is enough for a demo. Before real use, move to a paid plan and set up database backups.
+- This is enough for a demo. Before real use, move to a paid plan and set up database backups. Backups run from a separate private repository, which also holds the restore steps; [the design](docs/superpowers/specs/2026-12-25-daily-backup-design.md) explains how.

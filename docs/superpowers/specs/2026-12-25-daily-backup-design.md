@@ -1,6 +1,6 @@
 # Daily database backup
 
-**Status:** proposed, nothing built. Facts about Neon and GitHub were read from their documentation on 25 December 2026.
+**Status:** approved on 25 December 2026. The tools are built and tested on a computer, and not yet set up on GitHub and Neon. Facts about Neon and GitHub were read from their documentation on 25 December 2026.
 
 ## Why
 
@@ -37,7 +37,7 @@ A new **private** repository, `factory-backups`, holds one workflow and nothing 
 2. Restores the copy into an empty temporary PostgreSQL 18 inside the job.
 3. Checks it: every table is there, no table has fewer rows than the live one had just before the copy, and there is an owner login.
 4. Encrypts it with a public key. The job never has the private key that opens it.
-5. Keeps the encrypted file: nightly ones for 30 days, the first of each month for as long as GitHub allows (to be confirmed when building).
+5. Keeps the encrypted file: nightly ones for 30 days, those from the 1st and 2nd of a month for 400 days, the longest GitHub allows (two days, because a late run can start after midnight).
 
 If any step fails, the run fails and GitHub emails the person who set the schedule. The log shows table names and row counts only.
 
