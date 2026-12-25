@@ -13,7 +13,22 @@ export const hasToken = () => localStorage.getItem(TOKEN_KEY) !== null;
 export const saveToken = (token: string) => localStorage.setItem(TOKEN_KEY, token);
 export const clearToken = () => localStorage.removeItem(TOKEN_KEY);
 
-export async function api<T>(method: "GET" | "POST" | "PUT", path: string, body?: unknown): Promise<T> {
+type Method = "GET" | "POST" | "PUT";
+
+let saves = 0;
+export const isSaving = () => saves > 0;
+
+export async function api<T>(method: Method, path: string, body?: unknown): Promise<T> {
+  if (method === "GET") return send<T>(method, path, body);
+  saves++;
+  try {
+    return await send<T>(method, path, body);
+  } finally {
+    saves--;
+  }
+}
+
+async function send<T>(method: Method, path: string, body?: unknown): Promise<T> {
   const token = localStorage.getItem(TOKEN_KEY);
   let response: Response;
   try {
