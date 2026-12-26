@@ -3,7 +3,7 @@ import { useLoad } from "../../hooks";
 import { useText } from "../../language";
 import { SECTIONS, type Section } from "../../pages";
 import type { SetupSummary } from "../../types";
-import { Loaded } from "../../ui";
+import { Loaded, PageTitle } from "../../ui";
 import { Materials } from "./Materials";
 import { Products } from "./Products";
 import { Rates } from "./Rates";
@@ -19,7 +19,7 @@ export function Setup({ section }: { section?: Section }) {
       <a className="back" href={section ? "#/setup" : "#/account"}>
         ‹ {section ? t.setup.title : t.account.title}
       </a>
-      <h1>{section && section !== "corrections" ? t.setup[section] : t.setup.title}</h1>
+      <PageTitle guide="setup">{section && section !== "corrections" ? t.setup[section] : t.setup.title}</PageTitle>
       {Screen ? <Screen /> : <Home />}
     </>
   );

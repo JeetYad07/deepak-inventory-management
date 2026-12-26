@@ -2,7 +2,7 @@ import { useState } from "react";
 import { api, saveToken } from "../api";
 import { useSave } from "../hooks";
 import { useText } from "../language";
-import { LanguageSwitch, LoginNameField, PasswordField, SaveForm } from "../ui";
+import { GuideLink, LanguageSwitch, LoginNameField, PasswordField, SaveForm } from "../ui";
 
 const KEYBOARD_KEY = "factory-register-keyboard";
 
@@ -59,6 +59,7 @@ export function Login({ onSignedIn }: { onSignedIn: () => void }) {
         </div>
       </SaveForm>
       <LanguageSwitch />
+      <GuideLink to="login" />
     </div>
   );
 }
