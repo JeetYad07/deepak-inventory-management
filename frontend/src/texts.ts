@@ -31,6 +31,8 @@ export const en = {
   serverDown: "Cannot reach the server. Check that the backend is running, then try again.",
   serverFailed: (status: number) => `The server could not complete this (error ${status}). Try again in a moment.`,
 
+  guide: { link: "How to?", full: "Full guide (PDF)" },
+
   today: {
     title: "Today",
     earlier: "Earlier day",
@@ -354,6 +356,8 @@ export const hinglish: Texts = {
   noConnection: "Internet nahi chal raha. Internet ya Wi-Fi dekho, phir se karo.",
   serverDown: "Server abhi band hai. Ek minute ruko, phir se karo.",
   serverFailed: (status) => `Kaam nahi hua (error ${status}). Thodi der baad phir se karo.`,
+
+  guide: { link: "Kaise karein?", full: "Poori guide (PDF)" },
 
   today: {
     title: "Aaj",

@@ -114,9 +114,11 @@ describe("what each tab is for", () => {
     [<Work />, "work"], [<Material />, "material"], [<Production />, "production"], [<Stock />, "stock"], [<Wages />, "wages"],
   ] as const)("is said under the title, in both languages: %#", (screen, tab) => {
     const page = () => html(<MastersContext.Provider value={masters}>{screen}</MastersContext.Provider>);
-    expect(page()).toContain(`${hinglish[tab].title}</h1><p class="hint">${hinglish[tab].about}</p>`);
+    expect(page()).toContain(`<h1>${hinglish[tab].title}</h1>`);
+    expect(page()).toContain(`</div><p class="hint">${hinglish[tab].about}</p>`);
     setLanguage("en");
-    expect(page()).toContain(`${en[tab].title}</h1><p class="hint">${en[tab].about}</p>`);
+    expect(page()).toContain(`<h1>${en[tab].title}</h1>`);
+    expect(page()).toContain(`</div><p class="hint">${en[tab].about}</p>`);
     expect(en[tab].about).not.toBe(hinglish[tab].about);
   });
 });

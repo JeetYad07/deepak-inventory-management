@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { guideUrl, type Guide } from "./guide";
 import { useMasters, type useSave } from "./hooks";
 import { Tick, type Tab } from "./icons";
 import { setLanguage, useLanguage, useText } from "./language";
@@ -235,12 +236,32 @@ export function Notice({ notice }: { notice: Save["notice"] }) {
   );
 }
 
+/** Opens the guide beside the app, so nothing typed is lost. */
+export function GuideLink({ to }: { to: Guide }) {
+  const language = useLanguage();
+  const t = useText();
+  return (
+    <a className="guide" href={guideUrl(to, language)} target="_blank" rel="noreferrer">
+      {t.guide.link}
+    </a>
+  );
+}
+
+export function PageTitle({ guide, children }: { guide: Guide; children: ReactNode }) {
+  return (
+    <div className="title">
+      <h1>{children}</h1>
+      <GuideLink to={guide} />
+    </div>
+  );
+}
+
 /** A tab's name, and in one line what it is for. */
 export function TabTitle({ tab }: { tab: Tab }) {
   const t = useText();
   return (
     <div>
-      <h1>{t[tab].title}</h1>
+      <PageTitle guide={tab}>{t[tab].title}</PageTitle>
       <p className="hint">{t[tab].about}</p>
     </div>
   );

@@ -1,0 +1,11 @@
+import type { Language } from "./language";
+import { TAB_IDS } from "./pages";
+
+/** One guide for each screen, and one with everything. Made by factory-guide/make.sh, outside this repository. */
+export const GUIDES = ["login", "today", ...TAB_IDS, "account", "setup", "full-guide"] as const;
+export type Guide = (typeof GUIDES)[number];
+
+// Only the addresses are part of the app. A PDF is downloaded when someone opens it
+export const FILES = import.meta.glob<string>("./guide/*/*.pdf", { eager: true, query: "?url", import: "default" });
+
+export const guideUrl = (guide: Guide, language: Language) => FILES[`./guide/${language}/${guide}.pdf`];

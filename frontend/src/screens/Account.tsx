@@ -1,17 +1,19 @@
 import { useState } from "react";
 import { api, saveToken } from "../api";
+import { guideUrl } from "../guide";
 import { useLoad, useMasters, useSave } from "../hooks";
-import { useText } from "../language";
+import { useLanguage, useText } from "../language";
 import type { Supervisor, User } from "../types";
-import { Field, Loaded, LoginNameField, PasswordField, Picker, SaveForm } from "../ui";
+import { Field, Loaded, LoginNameField, PageTitle, PasswordField, Picker, SaveForm } from "../ui";
 
 export function Account({ onSignOut }: { onSignOut: () => void }) {
   const { user } = useMasters();
+  const language = useLanguage();
   const t = useText();
   const [login, setLogin] = useState(user.username ?? user.email ?? "");
   return (
     <>
-      <h1>{t.account.title}</h1>
+      <PageTitle guide="account">{t.account.title}</PageTitle>
       <p>
         {user.full_name}
         <br />
@@ -20,6 +22,9 @@ export function Account({ onSignOut }: { onSignOut: () => void }) {
       <button type="button" className="primary" onClick={onSignOut}>
         {t.signOut}
       </button>
+      <a className="link" href={guideUrl("full-guide", language)} target="_blank" rel="noreferrer">
+        {t.guide.full}
+      </a>
       {user.role === "OWNER" && (
         <>
           <a className="primary button" href="#/setup">

@@ -4,7 +4,7 @@ import { formatBalance, formatDate, formatNumber, formatShort, formatWholeRupees
 import { useLoad, useOnReturn } from "../hooks";
 import { useText } from "../language";
 import type { Dashboard, SizeMaterial } from "../types";
-import { Loaded } from "../ui";
+import { GuideLink, Loaded } from "../ui";
 import type { ProductRow } from "./Charts";
 
 export function Today() {
@@ -69,6 +69,7 @@ export function DaySwitch({ day, today, onMove }: { day: string; today: string; 
       <button type="button" aria-label={t.today.dayAfter} disabled={day >= today} onClick={() => onMove(1)}>
         ›
       </button>
+      <GuideLink to="today" />
     </div>
   );
 }
