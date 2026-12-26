@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from typing import List, Optional
 from fastapi import HTTPException, status
@@ -25,6 +25,7 @@ from app.schemas.daily_work import (
     OperationWiseRequest,
     EndedRates,
     OwnRateScope,
+    WageSlip,
     WorkRateCreate,
     WorkRateUpdate,
     WorkerEarningsResponse,
@@ -315,6 +316,24 @@ class DailyWorkService:
 
     def list_payments(self, worker_id: uuid.UUID, skip: int = 0, limit: int = 100) -> List[WorkerPayment]:
         return self.payment_repo.list_by_worker(worker_id, skip=skip, limit=limit)
+
+    def wage_slip(self, worker_id: uuid.UUID, month: str) -> WageSlip:
+        worker = self.db.get(Worker, worker_id)
+        if not worker:
+            raise HTTPException(status_code=404, detail="Worker not found.")
+        start = date.fromisoformat(f"{month}-01")
+        end = (start + timedelta(days=31)).replace(day=1)
+        earned_before, earned = (self.payment_repo.get_total_earnings(worker_id, before=day) for day in (start, end))
+        paid_before, paid = (self.payment_repo.get_total_paid(worker_id, before=day) for day in (start, end))
+        return WageSlip(
+            worker_name=worker.name,
+            phone=worker.phone,
+            month=month,
+            before=earned_before - paid_before,
+            earned=earned - earned_before,
+            paid=paid - paid_before,
+            balance=earned - paid,
+        )
 
     def get_worker_earnings(self, worker_id: uuid.UUID) -> WorkerEarningsResponse:
         worker = self.db.get(Worker, worker_id)

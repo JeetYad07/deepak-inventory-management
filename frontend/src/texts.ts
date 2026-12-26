@@ -277,6 +277,19 @@ export const en = {
     ownRates: "Products with their own rate",
   },
 
+  slip: {
+    title: "Monthly slip",
+    month: "Month",
+    before: "Left from before",
+    beforeAdvance: "Paid ahead before",
+    earned: "Earned this month",
+    paid: "Paid this month",
+    toPay: (day: string) => `To pay up to ${day}`,
+    advance: (day: string) => `Paid ahead up to ${day}`,
+    empty: "Nothing earned or paid in this month.",
+    send: "Send on WhatsApp",
+    pickPerson: "No mobile number is saved for this worker, so choose the person in WhatsApp.",
+  },
   wages: {
     title: "Wages",
     about: "See what each worker earned, was paid and is still owed. Save payments here.",
@@ -588,6 +601,19 @@ export const hinglish: Texts = {
     ownRates: "Jinka alag rate hai",
   },
 
+  slip: {
+    title: "Mahine ki parchi",
+    month: "Mahina",
+    before: "Pehle ka baaki",
+    beforeAdvance: "Pehle ka advance",
+    earned: "Is mahine kamaya",
+    paid: "Is mahine mila",
+    toPay: (day) => `${day} tak baaki`,
+    advance: (day) => `${day} tak advance`,
+    empty: "Is mahine ka koi hisaab nahi hai.",
+    send: "WhatsApp par bhejo",
+    pickPerson: "Is karigar ka mobile number save nahi hai, isliye WhatsApp mein naam chuno.",
+  },
   wages: {
     title: "Paisa",
     about: "Kis karigar ne kitna kamaya, kitna mila aur kitna baaki hai. Payment yahin save karo.",

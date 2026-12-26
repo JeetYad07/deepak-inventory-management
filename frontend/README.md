@@ -48,6 +48,7 @@ The browser only calls `/api` on its own address, and Vite passes that on to the
 | `texts.ts`, `language.ts` | All wording in English and Hinglish, and the language switch |
 | `serverErrors.ts` | Hinglish for the server's error messages |
 | `helpers.ts`, `lists.ts` | Dates, numbers, rupees and list handling |
+| `slip.ts` | The monthly wage slip and its WhatsApp message |
 | `update.ts` | Moving an open app to the newest version |
 | `charts.tsx`, `screens/Charts.tsx` | Loading the charts, and drawing them |
 

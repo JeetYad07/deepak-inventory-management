@@ -150,6 +150,17 @@ class WorkerOperationEarning(BaseModel):
     total_amount: Decimal
 
 
+class WageSlip(BaseModel):
+    """One month in totals. Balances are what the worker is owed; below zero is an advance."""
+    worker_name: str
+    phone: Optional[str]
+    month: str
+    before: Decimal
+    earned: Decimal
+    paid: Decimal
+    balance: Decimal
+
+
 class WorkerEarningsResponse(BaseModel):
     worker_id: uuid.UUID
     worker_name: str
