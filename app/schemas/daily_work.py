@@ -1,8 +1,8 @@
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Dict, List, Optional
-from pydantic import BaseModel, ConfigDict, Field
+from typing import Annotated, Dict, List, Optional
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.models.daily_work import EntryMethod, PaymentMode
 from app.schemas.common import DocumentNumber
@@ -120,6 +120,10 @@ class WorkerPaymentCreate(BaseModel):
     remarks: Optional[str] = None
 
 
+class WorkerPaymentCancel(BaseModel):
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=200)]
+
+
 class WorkerPaymentResponse(BaseModel):
     id: uuid.UUID
     payment_number: str
@@ -131,6 +135,9 @@ class WorkerPaymentResponse(BaseModel):
     remarks: Optional[str] = None
     paid_by_id: uuid.UUID
     paid_by_name: str
+    cancelled_at: Optional[datetime] = None
+    cancelled_by_name: Optional[str] = None
+    cancel_reason: Optional[str] = None
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)

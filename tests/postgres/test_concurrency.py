@@ -20,6 +20,7 @@ from app.models.inventory import ComponentStock, MaterialIssueItem
 from app.models.master_data import Component, Product, ProductSize, Worker
 from app.models.production import ProductionBatch
 from app.models.user import User, UserRole
+from app.schemas.daily_work import WorkerPaymentCreate
 from app.schemas.inventory import (
     MaterialIssueCreate,
     MaterialReturnCreate,
@@ -27,6 +28,7 @@ from app.schemas.inventory import (
     StockAdjustmentCreate,
 )
 from app.schemas.production import PackingRecordCreate, ProductionBatchCreate, QualityCheckCreate
+from app.services.daily_work_service import DailyWorkService
 from app.services.inventory_service import InventoryService
 from app.services.production_service import ProductionService
 
@@ -137,6 +139,16 @@ def test_first_stock_of_a_component_from_two_batches(sessions):
         ]
         assert race(sessions, *actions) == ["ok", "ok"]
         assert factory.stock() == 15
+
+
+def test_payment_is_cancelled_once(sessions, factory):
+    for _ in range(ROUNDS):
+        with sessions() as db:
+            payment_id = DailyWorkService(db).record_payment(
+                WorkerPaymentCreate(worker_id=factory.worker_id, payment_date=date(2026, 3, 1), amount=10), factory.owner_id
+            ).id
+        cancel = lambda db: DailyWorkService(db).cancel_payment(payment_id, "wrong", factory.owner_id)
+        assert race(sessions, cancel, cancel) == [409, "ok"]
 
 
 @pytest.mark.parametrize("second", ["approve", "reject"])

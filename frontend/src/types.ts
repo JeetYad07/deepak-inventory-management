@@ -159,4 +159,4 @@ export type Earnings = {
   breakdown_by_operation: { work_type_id: string; work_type_name: string; total_quantity: string; total_amount: string }[];
 };
 
-export type Payment = { id: string; payment_number: string; paid_by_name: string; payment_date: string; amount: string; payment_mode: "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" };
+export type Payment = { id: string; payment_number: string; paid_by_name: string; payment_date: string; amount: string; payment_mode: "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE"; cancelled_at: string | null; cancelled_by_name: string | null; cancel_reason: string | null };

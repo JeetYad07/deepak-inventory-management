@@ -119,6 +119,7 @@ class DashboardService:
         )
         paid = (
             select(WorkerPayment.worker_id, func.sum(WorkerPayment.amount).label("total"))
+            .where(WorkerPayment.cancelled_at.is_(None))
             .group_by(WorkerPayment.worker_id)
         )
         if worker_ids is not None:

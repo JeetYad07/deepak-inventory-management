@@ -202,6 +202,7 @@ Base URL: `/api/v1`
 | | PUT | `/work-rates/{id}` | OWNER | Update work rate |
 | | POST | `/work-rates/end-own` | OWNER | Return a product or size to the normal rate |
 | | POST | `/worker-payments` | OWNER, or a supervisor allowed to pay | Record payment to worker |
+| | POST | `/worker-payments/{id}/cancel` | OWNER | Cancel a wrong payment, keeping it in the list with the reason |
 | **Factory Setup** | GET | `/setup/summary` | OWNER | Counts, and what is still missing |
 | **Dashboard** | GET | `/dashboard` | OWNER | The day's figures and what needs an answer |
 | **Processing** | POST | `/processing-batches` | SUPERVISOR/OWNER | Record machine raw input & output |
@@ -325,7 +326,7 @@ The app opens in Hinglish. The **English** link at the top, and on the sign-in p
 
 A phone-friendly web app for daily entry lives in `frontend/`. Its own guide is [frontend/README.md](frontend/README.md). It covers daily work, material, production, quality checks, packing, stock, corrections and wages.
 
-Wages (**Paisa**) are for the owner only. In **Account**, under the supervisor's login, the owner can let a supervisor pay workers; that supervisor then sees every worker's wages and can record payments. Each payment shows who recorded it.
+Wages (**Paisa**) are for the owner only. In **Account**, under the supervisor's login, the owner can let a supervisor pay workers; that supervisor then sees every worker's wages and can record payments. Each payment shows who recorded it. Only the owner can cancel a wrong payment: it stays in the list, crossed out with the reason, and no longer counts.
 
 The owner's first page is **Aaj** (Today): what needs an answer, the day's production and wages, and the total still to pay. Below that are a chart of the last seven days, a chart of the products made in them, the workers of the day, and how long material will last. A size counts as low when its material covers less than three days, at the pace of the last thirty. The home icon leads back to it.
 

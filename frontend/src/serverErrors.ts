@@ -12,6 +12,11 @@ const MOVEMENT: Record<string, string> = { CONSUMPTION: "Laga", RETURN: "Wapas",
 
 export const RULES: Rule[] = [
   {
+    source: "This payment is already cancelled.",
+    match: /^This payment is already cancelled/,
+    say: () => "Yeh payment pehle hi cancel ho chuka hai.",
+  },
+  {
     source: "This name is already used.",
     match: /^This name is already used/,
     say: () => "Yeh naam pehle se hai. Doosra naam likho.",

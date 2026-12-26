@@ -17,6 +17,7 @@ from app.schemas.daily_work import (
     WorkRateResponse,
     WorkRateUpdate,
     WorkerEarningsResponse,
+    WorkerPaymentCancel,
     WorkerPaymentCreate,
     WorkerPaymentResponse,
 )
@@ -79,6 +80,17 @@ def create_worker_payment(
 ) -> WorkerPaymentResponse:
     service = DailyWorkService(db)
     return service.record_payment(data, current_user.id)
+
+
+@payments_router.post("/worker-payments/{id}/cancel", response_model=WorkerPaymentResponse, summary="Cancel a wrong payment (Owner only)")
+def cancel_worker_payment(
+    id: uuid.UUID,
+    data: WorkerPaymentCancel,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(require_owner)],
+) -> WorkerPaymentResponse:
+    """It stays in the list with the reason, and counts in no total."""
+    return DailyWorkService(db).cancel_payment(id, data.reason, current_user.id)
 
 
 @payments_router.get("/workers/{id}/payments", response_model=List[WorkerPaymentResponse], summary="Get worker payment history")
