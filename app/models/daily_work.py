@@ -1,11 +1,12 @@
 import enum
 import uuid
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Optional
 from sqlalchemy import (
     Boolean,
     Date,
+    DateTime,
     Enum,
     ForeignKey,
     Numeric,
@@ -149,9 +150,23 @@ class WorkerPayment(Base, TimestampMixin):
         nullable=False
     )
 
+    # A wrong payment is cancelled and kept. It counts in no total
+    cancelled_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    cancelled_by_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id"),
+        nullable=True
+    )
+    cancel_reason: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+
     worker = relationship("Worker")
-    paid_by = relationship("User")
+    paid_by = relationship("User", foreign_keys=[paid_by_id])
+    cancelled_by = relationship("User", foreign_keys=[cancelled_by_id])
 
     @property
     def paid_by_name(self) -> str:
         return self.paid_by.full_name
+
+    @property
+    def cancelled_by_name(self) -> Optional[str]:
+        return self.cancelled_by.full_name if self.cancelled_by else None

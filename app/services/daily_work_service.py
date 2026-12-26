@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime, timezone
 from decimal import Decimal
 from typing import List, Optional
 from fastapi import HTTPException, status
@@ -298,6 +299,19 @@ class DailyWorkService:
             paid_by_id=paid_by_id,
         )
         return self.payment_repo.create(payment)
+
+    def cancel_payment(self, payment_id: uuid.UUID, reason: str, cancelled_by_id: uuid.UUID) -> WorkerPayment:
+        payment = self.payment_repo.get_for_update(payment_id)
+        if not payment:
+            raise HTTPException(status_code=404, detail="Payment not found.")
+        if payment.cancelled_at:
+            raise HTTPException(status_code=409, detail="This payment is already cancelled.")
+        payment.cancelled_at = datetime.now(timezone.utc)
+        payment.cancelled_by_id = cancelled_by_id
+        payment.cancel_reason = reason
+        self.db.commit()
+        self.db.refresh(payment)
+        return payment
 
     def list_payments(self, worker_id: uuid.UUID, skip: int = 0, limit: int = 100) -> List[WorkerPayment]:
         return self.payment_repo.list_by_worker(worker_id, skip=skip, limit=limit)

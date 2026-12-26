@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { api } from "../api";
 import { filledRows, formatDate, formatNumber, formatRupees, localDate } from "../helpers";
-import { useLoad, useSave } from "../hooks";
+import { useLoad, useMasters, useSave } from "../hooks";
 import { useText } from "../language";
 import { labelSameNames } from "../lists";
 import type { Earnings, EarningsRow, Payment } from "../types";
-import { Line, Loaded, Picker, QuantityLine, SaveForm, TabTitle } from "../ui";
+import { Field, Line, Loaded, Notice, Picker, QuantityLine, SaveForm, TabTitle } from "../ui";
 
 const MODES = ["CASH", "UPI", "BANK_TRANSFER", "CHEQUE"] as const;
 
@@ -53,6 +53,7 @@ function WorkerWages({ workerId, onPaid }: { workerId: string; onPaid: () => voi
   const [amount, setAmount] = useState("");
   const [mode, setMode] = useState("CASH");
   const saving = useSave();
+  const { user } = useMasters();
   const t = useText();
   const earnings = useLoad<Earnings>(`/workers/${workerId}/earnings`);
   const payments = useLoad<Payment[]>(`/workers/${workerId}/payments`);
@@ -75,13 +76,15 @@ function WorkerWages({ workerId, onPaid }: { workerId: string; onPaid: () => voi
         {(rows) => (
           <div className="ruled">
             {rows.map((p) => (
-              <Line
+              <PaymentLine
                 key={p.id}
-                label={formatDate(p.payment_date)}
-                note={`${t.wages[p.payment_mode]}, ${p.payment_number}, ${t.wages.recordedBy(p.paid_by_name)}`}
-              >
-                <span className="figure">{formatRupees(p.amount)}</span>
-              </Line>
+                payment={p}
+                isOwner={user.role === "OWNER"}
+                onCancelled={() => {
+                  payments.reload();
+                  onPaid();
+                }}
+              />
             ))}
           </div>
         )}
@@ -108,6 +111,66 @@ function WorkerWages({ workerId, onPaid }: { workerId: string; onPaid: () => voi
         </div>
         <Picker label={t.wages.paidBy} value={mode} onChange={setMode} options={MODES.map((id) => ({ id, name: t.wages[id] }))} />
       </SaveForm>
+    </>
+  );
+}
+
+/** One payment. The owner can cancel a wrong one, which stays in the list but no longer counts. */
+export function PaymentLine(props: { payment: Payment; isOwner: boolean; onCancelled: () => void }) {
+  const { payment: p } = props;
+  const [asking, setAsking] = useState(false);
+  const [reason, setReason] = useState("");
+  const { busy, notice, save } = useSave();
+  const t = useText();
+  const amount = formatRupees(p.amount);
+  const cancel = (event: FormEvent) => {
+    event.preventDefault();
+    void save(async () => {
+      if (reason.trim().length < 3) throw new Error(t.wages.whyWrong);
+      await api("POST", `/worker-payments/${p.id}/cancel`, { reason });
+      setAsking(false);
+      props.onCancelled();
+      return t.wages.cancelDone(amount);
+    });
+  };
+  return (
+    <>
+      <Line
+        label={formatDate(p.payment_date)}
+        note={
+          <>
+            {t.wages[p.payment_mode]}, {p.payment_number}, {t.wages.recordedBy(p.paid_by_name)}
+            {p.cancelled_at && <b>{t.wages.cancelled(p.cancelled_by_name ?? "", p.cancel_reason ?? "")}</b>}
+          </>
+        }
+      >
+        <span className="figure">
+          {p.cancelled_at ? <s>{amount}</s> : amount}
+          {props.isOwner && !p.cancelled_at && !asking && (
+            <button type="button" className="link" aria-label={t.wages.wrongPayment(amount)} onClick={() => setAsking(true)}>
+              {t.wages.wrong}
+            </button>
+          )}
+        </span>
+      </Line>
+      {asking && (
+        <form className="cancel" onSubmit={cancel}>
+          <strong>{t.wages.wrongPayment(amount)}</strong>
+          <p className="hint">{t.wages.cancelHint}</p>
+          <Field label={t.wages.whyWrong}>
+            <input autoFocus required minLength={3} maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} />
+          </Field>
+          <Notice notice={notice} />
+          <div className="buttons">
+            <button type="button" disabled={busy} onClick={() => setAsking(false)}>
+              {t.wages.keep}
+            </button>
+            <button className="strong" disabled={busy}>
+              {busy ? t.saving : t.wages.cancel}
+            </button>
+          </div>
+        </form>
+      )}
     </>
   );
 }

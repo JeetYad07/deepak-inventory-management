@@ -157,7 +157,7 @@ class WorkerPaymentRepository(BaseRepository[WorkerPayment]):
     def list_by_worker(self, worker_id: uuid.UUID, skip: int = 0, limit: int = 100) -> List[WorkerPayment]:
         stmt = (
             select(WorkerPayment)
-            .options(joinedload(WorkerPayment.paid_by))
+            .options(joinedload(WorkerPayment.paid_by), joinedload(WorkerPayment.cancelled_by))
             .where(WorkerPayment.worker_id == worker_id)
             .order_by(desc(WorkerPayment.payment_date), desc(WorkerPayment.created_at))
             .offset(skip)
@@ -167,7 +167,7 @@ class WorkerPaymentRepository(BaseRepository[WorkerPayment]):
 
     def get_total_paid(self, worker_id: uuid.UUID) -> Decimal:
         stmt = select(func.coalesce(func.sum(WorkerPayment.amount), Decimal("0.00"))).where(
-            WorkerPayment.worker_id == worker_id
+            WorkerPayment.worker_id == worker_id, WorkerPayment.cancelled_at.is_(None)
         )
         return self.db.scalar(stmt) or Decimal("0.00")
 
