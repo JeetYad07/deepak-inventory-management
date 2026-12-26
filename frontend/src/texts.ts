@@ -357,7 +357,7 @@ export const hinglish: Texts = {
   serverDown: "Server abhi band hai. Ek minute ruko, phir se karo.",
   serverFailed: (status) => `Kaam nahi hua (error ${status}). Thodi der baad phir se karo.`,
 
-  guide: { link: "Kaise karein?", full: "Poori guide (PDF)" },
+  guide: { link: "App kaise use karein?", full: "Poori guide (PDF)" },
 
   today: {
     title: "Aaj",
