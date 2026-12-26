@@ -165,14 +165,18 @@ class WorkerPaymentRepository(BaseRepository[WorkerPayment]):
         )
         return list(self.db.scalars(stmt).all())
 
-    def get_total_paid(self, worker_id: uuid.UUID) -> Decimal:
+    def get_total_paid(self, worker_id: uuid.UUID, before: Optional[date] = None) -> Decimal:
         stmt = select(func.coalesce(func.sum(WorkerPayment.amount), Decimal("0.00"))).where(
             WorkerPayment.worker_id == worker_id, WorkerPayment.cancelled_at.is_(None)
         )
+        if before:
+            stmt = stmt.where(WorkerPayment.payment_date < before)
         return self.db.scalar(stmt) or Decimal("0.00")
 
-    def get_total_earnings(self, worker_id: uuid.UUID) -> Decimal:
+    def get_total_earnings(self, worker_id: uuid.UUID, before: Optional[date] = None) -> Decimal:
         stmt = select(func.coalesce(func.sum(DailyWorkEntry.amount), Decimal("0.00"))).where(
             DailyWorkEntry.worker_id == worker_id
         )
+        if before:
+            stmt = stmt.where(DailyWorkEntry.work_date < before)
         return self.db.scalar(stmt) or Decimal("0.00")

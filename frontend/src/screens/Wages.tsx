@@ -4,6 +4,7 @@ import { filledRows, formatDate, formatNumber, formatRupees, localDate } from ".
 import { useLoad, useMasters, useSave } from "../hooks";
 import { useText } from "../language";
 import { labelSameNames } from "../lists";
+import { isEmpty, monthName, recentMonths, slipLines, slipText, usualMonth, whatsAppLink, type Slip } from "../slip";
 import type { Earnings, EarningsRow, Payment } from "../types";
 import { Field, Line, Loaded, Notice, Picker, QuantityLine, SaveForm, TabTitle } from "../ui";
 
@@ -111,6 +112,44 @@ function WorkerWages({ workerId, onPaid }: { workerId: string; onPaid: () => voi
         </div>
         <Picker label={t.wages.paidBy} value={mode} onChange={setMode} options={MODES.map((id) => ({ id, name: t.wages[id] }))} />
       </SaveForm>
+      <WageSlip workerId={workerId} payments={payments.data} />
+    </>
+  );
+}
+
+/** The month in totals, to send to the worker. Loaded again when the payments change. */
+function WageSlip({ workerId, payments }: { workerId: string; payments: Payment[] | undefined }) {
+  const today = localDate();
+  const [month, setMonth] = useState(() => usualMonth(today));
+  const t = useText();
+  const slip = useLoad<Slip>(`/workers/${workerId}/wage-slip?month=${month}`, payments);
+  return (
+    <>
+      <h3>{t.slip.title}</h3>
+      <Picker label={t.slip.month} value={month} onChange={setMonth} options={recentMonths(today).map((id) => ({ id, name: monthName(id) }))} />
+      <Loaded from={{ ...slip, data: slip.data && [slip.data] }} empty={t.slip.empty}>
+        {([s]) => (isEmpty(s) ? <p className="quiet">{t.slip.empty}</p> : <SlipLines slip={s} today={today} />)}
+      </Loaded>
+    </>
+  );
+}
+
+export function SlipLines({ slip, today }: { slip: Slip; today: string }) {
+  const t = useText();
+  const link = whatsAppLink(slip.phone, slipText(slip, today));
+  return (
+    <>
+      <div className="ruled">
+        {slipLines(slip, today).map(([label, amount]) => (
+          <Line key={label} label={label}>
+            <span className="figure">{amount}</span>
+          </Line>
+        ))}
+      </div>
+      {link.includes("wa.me/?") && <p className="hint">{t.slip.pickPerson}</p>}
+      <a className="primary button" href={link} target="_blank" rel="noreferrer">
+        {t.slip.send}
+      </a>
     </>
   );
 }

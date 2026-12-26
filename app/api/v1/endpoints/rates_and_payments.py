@@ -13,6 +13,7 @@ from app.models.user import User
 from app.schemas.daily_work import (
     EndedRates,
     OwnRateScope,
+    WageSlip,
     WorkRateCreate,
     WorkRateResponse,
     WorkRateUpdate,
@@ -103,6 +104,16 @@ def list_worker_payments(
 ) -> List[WorkerPaymentResponse]:
     service = DailyWorkService(db)
     return service.list_payments(id, skip=skip, limit=limit)
+
+
+@payments_router.get("/workers/{id}/wage-slip", response_model=WageSlip, summary="One month of a worker's wages, in totals")
+def get_wage_slip(
+    id: uuid.UUID,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(require_payer)],
+    month: Annotated[str, Query(pattern=r"^20\d\d-(0[1-9]|1[0-2])$", description="Like 2026-12")],
+) -> WageSlip:
+    return DailyWorkService(db).wage_slip(id, month)
 
 
 @payments_router.get("/workers/{id}/earnings", response_model=WorkerEarningsResponse, summary="Get worker earnings and balance summary")
