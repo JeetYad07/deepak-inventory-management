@@ -31,7 +31,13 @@ export const en = {
   serverDown: "Cannot reach the server. Check that the backend is running, then try again.",
   serverFailed: (status: number) => `The server could not complete this (error ${status}). Try again in a moment.`,
 
-  guide: { link: "How to?", full: "Full guide (PDF)" },
+  guide: {
+    link: "How to?",
+    full: "Full guide (PDF)",
+    video: "Watch how the app works",
+    videoHint: "The whole app in 4 minutes, in Hindi.",
+    download: "Download video (6 MB)",
+  },
 
   today: {
     title: "Today",
@@ -357,7 +363,13 @@ export const hinglish: Texts = {
   serverDown: "Server abhi band hai. Ek minute ruko, phir se karo.",
   serverFailed: (status) => `Kaam nahi hua (error ${status}). Thodi der baad phir se karo.`,
 
-  guide: { link: "App kaise use karein?", full: "Poori guide (PDF)" },
+  guide: {
+    link: "App kaise use karein?",
+    full: "Poori guide (PDF)",
+    video: "App ka video dekho",
+    videoHint: "4 minute mein poori app, Hindi mein.",
+    download: "Video download karo (6 MB)",
+  },
 
   today: {
     title: "Aaj",

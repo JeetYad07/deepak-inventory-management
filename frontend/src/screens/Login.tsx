@@ -3,7 +3,7 @@ import { api, saveToken } from "../api";
 import { useSave } from "../hooks";
 import { FactoryIcon } from "../icons";
 import { useText } from "../language";
-import { GuideLink, LanguageSwitch, LoginNameField, PasswordField, SaveForm } from "../ui";
+import { GuideLink, LanguageSwitch, LoginNameField, PasswordField, SaveForm, Video } from "../ui";
 
 const KEYBOARD_KEY = "factory-register-keyboard";
 
@@ -36,6 +36,10 @@ export function Login({ onSignedIn }: { onSignedIn: () => void }) {
         <FactoryIcon />
         Factory register
       </h1>
+      <section className="panel">
+        <h2>{t.guide.video}</h2>
+        <Video />
+      </section>
       <SaveForm
         saving={saving}
         button={t.signIn}
