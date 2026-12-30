@@ -24,25 +24,33 @@ function InStock() {
   const stock = useLoad<StockRow[]>("/inventory/components?limit=1000");
   return (
     <Loaded from={stock} empty={t.stock.empty}>
-      {(rows) =>
-        groupBy(rows, (r) => r.product_size_id).map(([sizeId, items]) => (
-          <section key={sizeId} className="entry">
-            <h2>
-              {t.sizeOf(items[0].product_name, items[0].size_name)}
-            </h2>
-            <div className="ruled">
-              {items.map((i) => (
-                <Line key={i.id} label={i.component_name}>
-                  <span className="figure">
-                    {formatNumber(i.quantity)} <span className="unit">{i.unit.toLowerCase()}</span>
-                  </span>
-                </Line>
-              ))}
-            </div>
-          </section>
-        ))
-      }
+      {(rows) => (
+        <div className="tiles small">
+          {groupBy(rows, (r) => r.product_size_id).map(([sizeId, items]) => (
+            <SizeStock key={sizeId} items={items} />
+          ))}
+        </div>
+      )}
     </Loaded>
+  );
+}
+
+/** What is left of each material for one size. */
+export function SizeStock({ items }: { items: StockRow[] }) {
+  const t = useText();
+  return (
+    <section className="entry">
+      <h2>{t.sizeOf(items[0].product_name, items[0].size_name)}</h2>
+      <div className="ruled">
+        {items.map((i) => (
+          <Line key={i.id} label={i.component_name}>
+            <span className={Number(i.quantity) > 0 ? "figure" : "figure short"}>
+              {formatNumber(i.quantity)} <span className="unit">{i.unit.toLowerCase()}</span>
+            </span>
+          </Line>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -94,7 +102,13 @@ function Corrections() {
       </SaveForm>
       <h2>{t.stock.sentList}</h2>
       <Loaded from={list} empty={t.stock.noneSent}>
-        {(rows) => rows.map((a) => <Correction key={a.id} item={a} onChanged={list.reload} />)}
+        {(rows) => (
+          <div className="tiles">
+            {rows.map((a) => (
+              <Correction key={a.id} item={a} onChanged={list.reload} />
+            ))}
+          </div>
+        )}
       </Loaded>
     </>
   );

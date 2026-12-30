@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { api, clearToken, hasToken, setSignedOutHandler } from "./api";
 import { MastersContext, ReloadContext, SavedContext, useOnReturn, type Masters } from "./hooks";
-import { HomeIcon, PersonIcon, TabIcon } from "./icons";
+import { FactoryIcon, HomeIcon, PersonIcon, TabIcon } from "./icons";
 import { useText } from "./language";
 import { labelSameNames } from "./lists";
 import { allowedPage, mayPay, parsePage, TAB_IDS, type Page } from "./pages";
@@ -40,7 +40,10 @@ export function Shell(props: { page: Page; userName: string; isOwner?: boolean; 
             <strong>Factory register</strong>
           </a>
         ) : (
-          <strong>Factory register</strong>
+          <>
+            <FactoryIcon />
+            <strong>Factory register</strong>
+          </>
         )}
         <LanguageSwitch />
         <a

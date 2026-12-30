@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { hinglish as t } from "./texts";
-import { PaymentLine } from "./screens/Wages";
+import { Balance, PaymentLine } from "./screens/Wages";
 import type { Payment } from "./types";
 
 const payment: Payment = {
@@ -33,4 +33,12 @@ describe("a payment in the list", () => {
   it("cannot be cancelled again", () => {
     expect(html(cancelled, true)).not.toContain("<button");
   });
+});
+
+it("colours only money still to pay", () => {
+  const balance = (amount: number) => renderToStaticMarkup(<Balance amount={amount} />);
+  expect(balance(500)).toContain('class="figure owed"');
+  expect(balance(0)).toContain('class="figure"');
+  expect(balance(-500)).toContain('class="figure"');
+  expect(balance(-500)).toContain(t.wages.advance);
 });

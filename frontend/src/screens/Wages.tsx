@@ -20,9 +20,8 @@ export function Wages() {
       <Loaded from={report} empty={t.wages.noWorkers}>
         {(rows) =>
           labelSameNames(rows.map((r) => ({ ...r, name: r.worker_name }))).map((w) => {
-            const balance = Number(w.outstanding_balance);
             return (
-              <section key={w.worker_id} className="entry">
+              <section key={w.worker_id} className="entry person">
                 <button
                   type="button"
                   className="line opener"
@@ -35,10 +34,7 @@ export function Wages() {
                       {t.wages.earnedPaid(formatRupees(w.total_earned), formatRupees(w.total_paid))}
                     </small>
                   </span>
-                  <span className="figure">
-                    {formatRupees(Math.abs(balance))}
-                    <small>{balance < 0 ? t.wages.advance : t.wages.toPay}</small>
-                  </span>
+                  <Balance amount={Number(w.outstanding_balance)} />
                 </button>
                 {openId === w.worker_id && <WorkerWages workerId={w.worker_id} onPaid={report.reload} />}
               </section>
@@ -47,6 +43,16 @@ export function Wages() {
         }
       </Loaded>
     </>
+  );
+}
+
+export function Balance({ amount }: { amount: number }) {
+  const t = useText();
+  return (
+    <span className={amount > 0 ? "figure owed" : "figure"}>
+      {formatRupees(Math.abs(amount))}
+      <small>{amount < 0 ? t.wages.advance : t.wages.toPay}</small>
+    </span>
   );
 }
 

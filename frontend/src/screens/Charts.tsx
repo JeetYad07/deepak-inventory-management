@@ -51,7 +51,7 @@ export function ProductBars({ rows }: { rows: ProductRow[] }) {
       >
         <XAxis type="number" hide domain={[0, "dataMax"]} />
         <YAxis type="category" dataKey="id" hide />
-        <Bar dataKey="made" barSize={12} minPointSize={visible} radius={[0, ROUND, ROUND, 0]} isAnimationActive={false} />
+        <Bar dataKey="made" background={{ fill: "#e2e8f0", radius: ROUND }} barSize={12} minPointSize={visible} radius={[0, ROUND, ROUND, 0]} isAnimationActive={false} />
       </BarChart>
     </ResponsiveContainer>
   );

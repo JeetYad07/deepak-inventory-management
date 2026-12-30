@@ -1,5 +1,6 @@
 import { localDate } from "../../helpers";
 import { useLoad } from "../../hooks";
+import { ArrowIcon, WarningIcon } from "../../icons";
 import { useText } from "../../language";
 import { SECTIONS, type Section } from "../../pages";
 import type { SetupSummary } from "../../types";
@@ -17,7 +18,8 @@ export function Setup({ section }: { section?: Section }) {
   return (
     <>
       <a className="back" href={section ? "#/setup" : "#/account"}>
-        ‹ {section ? t.setup.title : t.account.title}
+        <ArrowIcon to="left" />
+        {section ? t.setup.title : t.account.title}
       </a>
       <PageTitle guide="setup">{section && section !== "corrections" ? t.setup[section] : t.setup.title}</PageTitle>
       {Screen ? <Screen /> : <Home />}
@@ -56,10 +58,15 @@ export function SetupHome({ summary }: { summary: SetupSummary }) {
           <a key={section} className="line" href={`#/setup/${section}`}>
             <span className="line-name">
               {t.setup[section]}
-              {missing[section] && <small className="short">{missing[section]}</small>}
+              {missing[section] && (
+                <span className={section === "products" ? "tag bad" : "tag waiting"}>
+                  <WarningIcon />
+                  {missing[section]}
+                </span>
+              )}
             </span>
             <span className="figure">{count[section]}</span>
-            <span aria-hidden="true">›</span>
+            <ArrowIcon to="right" />
           </a>
         ))}
       </div>

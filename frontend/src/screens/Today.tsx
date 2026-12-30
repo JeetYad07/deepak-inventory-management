@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from "rea
 import { DrawingGuard, loadCharts, useCharts } from "../charts";
 import { formatBalance, formatDate, formatNumber, formatShort, formatWholeRupees, localDate, moveDay, weekday } from "../helpers";
 import { useLoad, useOnReturn } from "../hooks";
+import { ArrowIcon, WarningIcon } from "../icons";
 import { useText } from "../language";
 import type { Dashboard, SizeMaterial } from "../types";
 import { GuideLink, Loaded } from "../ui";
@@ -64,10 +65,10 @@ export function DaySwitch({ day, today, onMove }: { day: string; today: string; 
         <small>{formatDate(day)}</small>
       </h1>
       <button type="button" aria-label={t.today.dayBefore} onClick={() => onMove(-1)}>
-        ‹
+        <ArrowIcon to="left" />
       </button>
       <button type="button" aria-label={t.today.dayAfter} disabled={day >= today} onClick={() => onMove(1)}>
-        ›
+        <ArrowIcon to="right" />
       </button>
       <GuideLink to="today" />
     </div>
@@ -87,25 +88,34 @@ export function Figures({ data, today, onDay }: FiguresProps) {
     waiting.push({ key: "recipes", href: "#/setup/products", label: t.setup.sizesNoMaterials(data.sizes_without_materials) });
   if (data.work_types_without_rate)
     waiting.push({ key: "rates", href: "#/setup/rates", label: t.setup.workNoRate(data.work_types_without_rate) });
+  const lines = waiting.length + (low > 0 ? 1 : 0);
 
   return (
     <>
       <section className="entry">
-        <h2>{t.today.attention}</h2>
-        {waiting.length === 0 && !low ? (
+        <div className="heading">
+          <h2>{t.today.attention}</h2>
+          {lines > 0 && (
+            <span className="tag waiting">
+              <WarningIcon />
+              {lines}
+            </span>
+          )}
+        </div>
+        {lines === 0 ? (
           <p className="notice ok">{t.today.allWell}</p>
         ) : (
           <div className="ruled">
             {low > 0 && (
               <button type="button" className="line opener" onClick={() => material.current?.scrollIntoView()}>
                 <span className="line-name">{t.today.lowMaterials(low)}</span>
-                <span aria-hidden="true">↓</span>
+                <ArrowIcon to="down" />
               </button>
             )}
             {waiting.map((w) => (
               <a key={w.key} className="line" href={w.href}>
                 <span className="line-name">{w.label}</span>
-                <span aria-hidden="true">›</span>
+                <ArrowIcon to="right" />
               </a>
             ))}
           </div>
@@ -119,14 +129,14 @@ export function Figures({ data, today, onDay }: FiguresProps) {
           href="#/production"
           label={t.production.toCheck}
           note={t.today.checked(formatNumber(data.accepted), formatNumber(data.rejected))}
-          waiting={Number(data.to_check) > 0}
+          tone={Number(data.to_check) > 0 ? "waiting" : undefined}
         >
           {formatNumber(data.to_check)}
         </Card>
         <Card href={data.day === today ? "#/work" : undefined} label={t.today.workAmount} note={t.today.workers(data.workers_worked)}>
           {formatWholeRupees(data.work_amount)}
         </Card>
-        <Card href="#/wages" label={t.today.owed} note={t.today.owedNote}>
+        <Card href="#/wages" label={t.today.owed} note={t.today.owedNote} tone={Number(data.owed) > 0 ? "owed" : undefined}>
           {formatWholeRupees(data.owed)}
         </Card>
       </div>
@@ -142,11 +152,11 @@ export function Figures({ data, today, onDay }: FiguresProps) {
   );
 }
 
-function Card(props: { href?: string; label: string; note: string; waiting?: boolean; children: ReactNode }) {
+function Card(props: { href?: string; label: string; note: string; tone?: "waiting" | "owed"; children: ReactNode }) {
   // The Work screen always starts on today, so an earlier day does not lead there
   const Tag = props.href ? "a" : "div";
   return (
-    <Tag className={props.waiting ? "card waiting" : "card"} href={props.href}>
+    <Tag className={props.tone ? `card ${props.tone}` : "card"} href={props.href}>
       <span>{props.label}</span>
       <strong>{props.children}</strong>
       <small>{props.note}</small>
@@ -282,7 +292,7 @@ function Workers({ data }: { data: Dashboard }) {
       {data.workers_worked > data.workers.length && (
         <a className="line" href="#/wages">
           <span className="line-name">{t.today.allWorkers}</span>
-          <span aria-hidden="true">›</span>
+          <ArrowIcon to="right" />
         </a>
       )}
     </section>

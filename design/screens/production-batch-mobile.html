@@ -1,0 +1,291 @@
+<!DOCTYPE html><html lang="hi-Latn"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Production (Batch) — Factory Register</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="1dfcb79abf64455b===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#8E2428',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#FFEDEB',
+        'on-primary-container': '#670410',
+        'secondary': '#1A2B4C',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#D8E2FF',
+        'on-secondary-container': '#071B3B',
+        'tertiary': '#904D00',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#FEF3C7',
+        'on-tertiary-container': '#4D2600',
+        'success': '#166534',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#93000A',
+        'background': '#EEF2F7',
+        'on-background': '#0B1C30',
+        'surface': '#F8FAFC',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F1F5F9',
+        'surface-container': '#E2E8F0',
+        'surface-container-high': '#CBD5E1',
+        'on-surface': '#0B1C30',
+        'on-surface-variant': '#475569',
+        'outline': '#64748B',
+        'outline-variant': '#CBD5E1',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Wix Madefor Display"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col">
+    <!-- Slim One-Line Header -->
+    <header class="sticky top-0 z-30 bg-primary text-on-primary px-gutter-lg min-h-[52px] flex items-center justify-between gap-gutter-sm">
+      <a href="#/work" class="flex items-center gap-gutter-sm min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-primary rounded">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">factory</span>
+        <span class="font-headline text-title-md whitespace-nowrap" data-design-text-token="title-md">Factory register</span>
+      </a>
+      <div class="flex items-center gap-gutter-xs">
+        <button id="lang-toggle" type="button" class="min-h-[44px] px-gutter-md flex items-center justify-center font-label text-label-md underline underline-offset-4 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-primary rounded">
+          <span data-design-text-token="label-md" data-hi="English" data-en="Hinglish">English</span>
+        </button>
+        <a href="#/account" aria-label="Mera account" class="min-h-[44px] min-w-[44px] px-gutter-sm flex items-center justify-center gap-gutter-xs rounded hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-primary">
+          <span class="hidden sm:inline font-label text-label-md" data-design-text-token="label-md">Ramesh (Supervisor)</span>
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">account_circle</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 w-full max-w-4xl mx-auto px-page-margin pt-gutter-lg pb-24 flex flex-col gap-gutter-lg">
+      <section class="flex flex-col gap-gutter-xs">
+        <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Production</h1>
+        <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md" data-hi="Kitne pieces bane, check hue aur pack hue, yahan likho." data-en="Record batches made, quality checked, and packed here.">Kitne pieces bane, check hue aur pack hue, yahan likho.</p>
+      </section>
+
+      <!-- Mode Tabs -->
+      <div role="tablist" aria-label="Production modes" class="grid grid-cols-3 gap-gutter-sm">
+        <button role="tab" aria-selected="true" type="button" class="min-h-[44px] px-gutter-sm rounded bg-secondary text-on-secondary font-label text-label-md text-center">
+          <span data-design-text-token="label-md">Batch</span>
+        </button>
+        <button role="tab" aria-selected="false" type="button" class="min-h-[44px] px-gutter-sm rounded bg-surface-container-lowest text-secondary border border-outline-variant font-label text-label-md text-center hover:bg-surface-container-low">
+          <span data-design-text-token="label-md" data-hi="Naya batch" data-en="New batch">Naya batch</span>
+        </button>
+        <button role="tab" aria-selected="false" type="button" class="min-h-[44px] px-gutter-sm rounded bg-surface-container-lowest text-secondary border border-outline-variant font-label text-label-md text-center hover:bg-surface-container-low">
+          <span data-design-text-token="label-md" data-hi="Maal poora hai?" data-en="Check material">Maal poora hai?</span>
+        </button>
+      </div>
+
+      <!-- Batch Card 1 -->
+      <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+        <header class="flex items-start justify-between gap-gutter-sm">
+          <div>
+            <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Product A, size 6</h2>
+            <p class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">PRD-2026-0002 · 28 Dec 2026</p>
+          </div>
+        </header>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-gutter-sm">
+          <div class="p-gutter-sm rounded bg-surface-container-low">
+            <span class="block font-label text-label-md text-on-surface-variant" data-design-text-token="label-md" data-hi="Bane" data-en="Made">Bane</span>
+            <span class="font-headline text-title-md text-on-surface tabular-nums" data-design-text-token="title-md">1,20,000</span>
+          </div>
+          <div class="p-gutter-sm rounded bg-success-container">
+            <span class="block font-label text-label-md text-on-success-container" data-design-text-token="label-md" data-hi="Pass" data-en="Accepted">Pass</span>
+            <span class="font-headline text-title-md text-on-success-container tabular-nums" data-design-text-token="title-md">1,08,000</span>
+          </div>
+          <div class="p-gutter-sm rounded bg-error-container">
+            <span class="block font-label text-label-md text-on-error-container" data-design-text-token="label-md" data-hi="Fail" data-en="Rejected">Fail</span>
+            <span class="font-headline text-title-md text-on-error-container tabular-nums" data-design-text-token="title-md">4,000</span>
+          </div>
+          <div class="p-gutter-sm rounded bg-tertiary-container">
+            <span class="block font-label text-label-md text-on-tertiary-container" data-design-text-token="label-md" data-hi="Check baaki" data-en="To check">Check baaki</span>
+            <span class="font-headline text-title-md text-on-tertiary-container tabular-nums" data-design-text-token="title-md">8,000</span>
+          </div>
+        </div>
+        <footer class="grid grid-cols-2 gap-gutter-sm">
+          <button type="button" class="min-h-[44px] px-gutter-sm rounded border border-outline-variant bg-surface-container-lowest text-secondary font-label text-label-md hover:bg-surface-container-low">
+            <span data-design-text-token="label-md" data-hi="Quality check karo" data-en="Quality check">Quality check karo</span>
+          </button>
+          <button type="button" class="min-h-[44px] px-gutter-sm rounded border border-outline-variant bg-surface-container-lowest text-secondary font-label text-label-md hover:bg-surface-container-low">
+            <span data-design-text-token="label-md" data-hi="Bag pack karo" data-en="Pack bags">Bag pack karo</span>
+          </button>
+        </footer>
+      </article>
+
+      <!-- Batch Card 2 -->
+      <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+        <header class="flex items-start justify-between gap-gutter-sm">
+          <div>
+            <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">P-2, size 6mm</h2>
+            <p class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">PRD-2026-0005 · 27 Dec 2026</p>
+          </div>
+        </header>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-gutter-sm">
+          <div class="p-gutter-sm rounded bg-surface-container-low">
+            <span class="block font-label text-label-md text-on-surface-variant" data-design-text-token="label-md" data-hi="Bane" data-en="Made">Bane</span>
+            <span class="font-headline text-title-md text-on-surface tabular-nums" data-design-text-token="title-md">10,000</span>
+          </div>
+          <div class="p-gutter-sm rounded bg-surface-container-low">
+            <span class="block font-label text-label-md text-on-surface-variant" data-design-text-token="label-md" data-hi="Pass" data-en="Accepted">Pass</span>
+            <span class="font-headline text-title-md text-on-surface tabular-nums" data-design-text-token="title-md">0</span>
+          </div>
+          <div class="p-gutter-sm rounded bg-surface-container-low">
+            <span class="block font-label text-label-md text-on-surface-variant" data-design-text-token="label-md" data-hi="Fail" data-en="Rejected">Fail</span>
+            <span class="font-headline text-title-md text-on-surface tabular-nums" data-design-text-token="title-md">0</span>
+          </div>
+          <div class="p-gutter-sm rounded bg-tertiary-container">
+            <span class="block font-label text-label-md text-on-tertiary-container" data-design-text-token="label-md" data-hi="Check baaki" data-en="To check">Check baaki</span>
+            <span class="font-headline text-title-md text-on-tertiary-container tabular-nums" data-design-text-token="title-md">10,000</span>
+          </div>
+        </div>
+        <footer>
+          <button type="button" class="min-h-[44px] w-full px-gutter-md rounded bg-primary text-on-primary font-label text-label-md hover:bg-secondary transition-colors duration-state-change">
+            <span data-design-text-token="label-md" data-hi="Quality check karo" data-en="Quality check">Quality check karo</span>
+          </button>
+        </footer>
+      </article>
+
+      <!-- Batch Card 3 -->
+      <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+        <header class="flex items-start justify-between gap-gutter-sm">
+          <div>
+            <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">P-2, size 6mm</h2>
+            <p class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">PRD-2026-0004 · 27 Dec 2026</p>
+          </div>
+        </header>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-gutter-sm">
+          <div class="p-gutter-sm rounded bg-surface-container-low">
+            <span class="block font-label text-label-md text-on-surface-variant" data-design-text-token="label-md" data-hi="Bane" data-en="Made">Bane</span>
+            <span class="font-headline text-title-md text-on-surface tabular-nums" data-design-text-token="title-md">10,000</span>
+          </div>
+          <div class="p-gutter-sm rounded bg-success-container">
+            <span class="block font-label text-label-md text-on-success-container" data-design-text-token="label-md" data-hi="Pass" data-en="Accepted">Pass</span>
+            <span class="font-headline text-title-md text-on-success-container tabular-nums" data-design-text-token="title-md">10,000</span>
+          </div>
+          <div class="p-gutter-sm rounded bg-surface-container-low">
+            <span class="block font-label text-label-md text-on-surface-variant" data-design-text-token="label-md" data-hi="Fail" data-en="Rejected">Fail</span>
+            <span class="font-headline text-title-md text-on-surface tabular-nums" data-design-text-token="title-md">0</span>
+          </div>
+          <div class="p-gutter-sm rounded bg-surface-container-low">
+            <span class="block font-label text-label-md text-on-surface-variant" data-design-text-token="label-md" data-hi="Check baaki" data-en="To check">Check baaki</span>
+            <span class="font-headline text-title-md text-on-surface tabular-nums" data-design-text-token="title-md">0</span>
+          </div>
+        </div>
+        <footer>
+          <button type="button" class="min-h-[44px] w-full px-gutter-md rounded border border-outline-variant bg-surface-container-lowest text-secondary font-label text-label-md hover:bg-surface-container-low">
+            <span data-design-text-token="label-md" data-hi="Bag pack karo" data-en="Pack bags">Bag pack karo</span>
+          </button>
+        </footer>
+      </article>
+    </main>
+
+    <!-- Bottom 5-Tab Navigation -->
+    <nav aria-label="Primary navigation" class="fixed bottom-0 inset-x-0 z-30 bg-surface-container-lowest border-t border-outline-variant grid grid-cols-5">
+      <a href="#/work" class="min-h-[56px] flex flex-col items-center justify-center gap-gutter-xs text-on-surface-variant hover:text-primary py-gutter-xs">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">edit_note</span>
+        <span class="font-label text-label-md" data-design-text-token="label-md" data-hi="Kaam" data-en="Work">Kaam</span>
+      </a>
+      <a href="#/material" class="min-h-[56px] flex flex-col items-center justify-center gap-gutter-xs text-on-surface-variant hover:text-primary py-gutter-xs">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">inventory_2</span>
+        <span class="font-label text-label-md" data-design-text-token="label-md" data-hi="Maal" data-en="Material">Maal</span>
+      </a>
+      <a href="#/production" aria-current="page" class="min-h-[56px] flex flex-col items-center justify-center gap-gutter-xs text-primary bg-primary-container py-gutter-xs">
+        <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">factory</span>
+        <span class="font-label text-label-md" data-design-text-token="label-md">Production</span>
+      </a>
+      <a href="#/stock" class="min-h-[56px] flex flex-col items-center justify-center gap-gutter-xs text-on-surface-variant hover:text-primary py-gutter-xs">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">warehouse</span>
+        <span class="font-label text-label-md" data-design-text-token="label-md">Stock</span>
+      </a>
+      <a href="#/wages" class="min-h-[56px] flex flex-col items-center justify-center gap-gutter-xs text-on-surface-variant hover:text-primary py-gutter-xs">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">currency_rupee</span>
+        <span class="font-label text-label-md" data-design-text-token="label-md" data-hi="Paisa" data-en="Wages">Paisa</span>
+      </a>
+    </nav>
+  </div>
+
+  <script>
+    (function () {
+      var lang = 'hinglish';
+      var btn = document.getElementById('lang-toggle');
+      if (!btn) return;
+      btn.addEventListener('click', function () {
+        lang = lang === 'hinglish' ? 'en' : 'hinglish';
+        document.documentElement.lang = lang === 'hinglish' ? 'hi-Latn' : 'en';
+        var nodes = document.querySelectorAll('[data-hi][data-en]');
+        for (var i = 0; i < nodes.length; i++) {
+          nodes[i].textContent = nodes[i].getAttribute(lang === 'hinglish' ? 'data-hi' : 'data-en');
+        }
+      });
+    })();
+  </script>
+
+
+</body></html>

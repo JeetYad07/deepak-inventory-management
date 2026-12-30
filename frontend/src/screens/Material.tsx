@@ -114,24 +114,23 @@ function TakeBack() {
 
   return (
     <>
-      <Picker
-        label={t.worker}
-        value={workerId}
-        options={withLeavers(workers, allHeld.data ?? [], t.material.hasLeft)}
-        onChange={setWorkerId}
-      />
+      <div className="panel">
+        <Picker
+          label={t.worker}
+          value={workerId}
+          options={withLeavers(workers, allHeld.data ?? [], t.material.hasLeft)}
+          onChange={setWorkerId}
+        />
+      </div>
       {workerId && (
         <Loaded from={{ ...held, data: groups }} empty={t.material.notHolding}>
-          {(issues) =>
-            issues.map(([issueId, items]) => (
-              <HeldIssue
-                key={issueId}
-                issueId={issueId}
-                items={items}
-                onSaved={held.reload}
-              />
-            ))
-          }
+          {(issues) => (
+            <div className="tiles">
+              {issues.map(([issueId, items]) => (
+                <HeldIssue key={issueId} issueId={issueId} items={items} onSaved={held.reload} />
+              ))}
+            </div>
+          )}
         </Loaded>
       )}
     </>
@@ -242,13 +241,13 @@ function AddToStock() {
       </SaveForm>
       <h2>{t.material.waiting}</h2>
       <Loaded from={{ ...batches, data: drafts }} empty={t.material.noneWaiting}>
-        {(rows) => rows.map((b) => (
-          <Draft
-            key={b.id}
-            batch={b}
-            onConfirmed={batches.reload}
-          />
-        ))}
+        {(rows) => (
+          <div className="tiles">
+            {rows.map((b) => (
+              <Draft key={b.id} batch={b} onConfirmed={batches.reload} />
+            ))}
+          </div>
+        )}
       </Loaded>
     </>
   );

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api, saveToken } from "../api";
 import { useSave } from "../hooks";
+import { FactoryIcon } from "../icons";
 import { useText } from "../language";
 import { GuideLink, LanguageSwitch, LoginNameField, PasswordField, SaveForm } from "../ui";
 
@@ -31,7 +32,10 @@ export function Login({ onSignedIn }: { onSignedIn: () => void }) {
 
   return (
     <div className="login">
-      <h1>Factory register</h1>
+      <h1>
+        <FactoryIcon />
+        Factory register
+      </h1>
       <SaveForm
         saving={saving}
         button={t.signIn}

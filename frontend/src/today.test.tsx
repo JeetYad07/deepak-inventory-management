@@ -81,6 +81,12 @@ describe("what needs attention", () => {
   });
 });
 
+it("counts the lines that need attention", () => {
+  const count = (page: string) => page.match(/class="tag waiting">.*?<\/svg>(\d+)</)?.[1];
+  expect(count(figures())).toBeUndefined();
+  expect(count(figures({ corrections_waiting: 2, low_materials: [low], more_low: 2 }))).toBe("2");
+});
+
 it("shows the day's production, work and what is owed", () => {
   const page = figures({ workers_worked: 6 });
   for (const figure of [">120<", "95 pass, 5 fail", ">20<", "105", "₹2,450<", "₹18,300<", "6 karigar"]) expect(page).toContain(figure);
