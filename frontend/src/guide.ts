@@ -1,3 +1,5 @@
+import poster from "./guide/video/poster.jpg";
+import video from "./guide/video/factory-register.mp4";
 import type { Language } from "./language";
 import { TAB_IDS } from "./pages";
 
@@ -9,3 +11,6 @@ export type Guide = (typeof GUIDES)[number];
 export const FILES = import.meta.glob<string>("./guide/*/*.pdf", { eager: true, query: "?url", import: "default" });
 
 export const guideUrl = (guide: Guide, language: Language) => FILES[`./guide/${language}/${guide}.pdf`];
+
+/** The whole app in one Hindi video, for both languages. Nothing but the picture is fetched until someone presses play. */
+export const VIDEO = { url: video, poster, fileName: "factory-register.mp4" };

@@ -168,6 +168,15 @@ describe("the account page", () => {
       expect(page("SUPERVISOR")).not.toContain(heading);
     }
   });
+  it.each(["OWNER", "SUPERVISOR"] as const)("lets the %s watch the video and keep it", (role) => {
+    // Fetched only on play, so opening the page costs no mobile data
+    expect(page(role)).toMatch(/<video controls="" playsInline="" preload="none"[^>]*src="[^"]+\.mp4"/);
+    expect(page(role)).toMatch(/href="[^"]+\.mp4" download="factory-register\.mp4"/);
+  });
+  it("shows the same video above the login form", () => {
+    const login = html(<Login onSignedIn={nothing} />);
+    expect(login).toMatch(/App ka video dekho.*<video [^>]*preload="none".*download="factory-register\.mp4".*<form/s);
+  });
   it("tells the phone whose password it is saving", () => {
     expect(page("SUPERVISOR")).toMatch(/autoComplete="username"[^>]*value="ram"/i);
   });

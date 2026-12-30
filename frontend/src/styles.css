@@ -443,6 +443,14 @@ button:disabled {
   text-decoration: none;
 }
 
+video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9; /* keeps its place while the picture loads */
+  border-radius: 0.5rem;
+  background: var(--navy);
+}
+
 /* Aaj */
 .cover .home {
   flex: 1;
@@ -933,6 +941,9 @@ summary {
   border-radius: 12px;
   background: var(--page);
   box-shadow: 0 8px 24px rgb(11 28 48 / 0.25);
+}
+.login .panel {
+  width: min(100%, 24rem);
 }
 
 @media (min-width: 25rem) {

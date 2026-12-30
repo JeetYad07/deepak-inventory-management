@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { guideUrl, type Guide } from "./guide";
+import { guideUrl, VIDEO, type Guide } from "./guide";
 import { useMasters, type useSave } from "./hooks";
 import { EyeIcon, Tick, type Tab } from "./icons";
 import { setLanguage, useLanguage, useText } from "./language";
@@ -250,6 +250,20 @@ export function GuideLink({ to }: { to: Guide }) {
     <a className="guide" href={guideUrl(to, language)} target="_blank" rel="noreferrer">
       {t.guide.link}
     </a>
+  );
+}
+
+/** The app's video, to watch here or keep. */
+export function Video() {
+  const t = useText();
+  return (
+    <>
+      <p className="hint">{t.guide.videoHint}</p>
+      <video controls playsInline preload="none" poster={VIDEO.poster} src={VIDEO.url} aria-label={t.guide.video} />
+      <a className="primary button navy" href={VIDEO.url} download={VIDEO.fileName}>
+        {t.guide.download}
+      </a>
+    </>
   );
 }
 

@@ -4,7 +4,7 @@ import { guideUrl } from "../guide";
 import { useLoad, useMasters, useSave } from "../hooks";
 import { useLanguage, useText } from "../language";
 import type { Supervisor, User } from "../types";
-import { Field, Loaded, LoginNameField, PageTitle, PasswordField, Picker, SaveForm } from "../ui";
+import { Field, Loaded, LoginNameField, PageTitle, PasswordField, Picker, SaveForm, Video } from "../ui";
 
 export function Account({ onSignOut }: { onSignOut: () => void }) {
   const { user } = useMasters();
@@ -32,6 +32,10 @@ export function Account({ onSignOut }: { onSignOut: () => void }) {
           <a className="link" href={guideUrl("full-guide", language)} target="_blank" rel="noreferrer">
             {t.guide.full}
           </a>
+        </section>
+        <section className="panel">
+          <h2>{t.guide.video}</h2>
+          <Video />
         </section>
         {user.role === "OWNER" && (
           <>
