@@ -127,18 +127,28 @@ button {
   color: var(--focus);
 }
 .password {
-  display: flex;
-  align-items: flex-end;
-  gap: 0.5rem;
+  position: relative;
 }
-.password .field {
-  flex: 1;
-  min-width: 0;
+.password input {
+  padding-right: 3.25rem;
 }
-.password .link {
-  min-width: 4.5rem;
-  min-height: 3rem;
+/* Edge draws an eye of its own */
+.password input::-ms-reveal {
+  display: none;
+}
+.password .eye {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
   padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink-soft);
 }
 .cover .user {
   display: none;

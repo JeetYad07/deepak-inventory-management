@@ -176,5 +176,5 @@ describe("the account page", () => {
 it("hides a password until asked, with a button that cannot send the form", () => {
   const field = html(<PasswordField label="Password" value="x" onChange={nothing} autoComplete="current-password" />);
   expect(field).toContain('type="password"');
-  expect(field).toMatch(/<button type="button"[^>]*aria-pressed="false"[^>]*>Dikhao</);
+  expect(field).toMatch(/<button type="button"[^>]*aria-label="Dikhao"[^>]*><svg/);
 });

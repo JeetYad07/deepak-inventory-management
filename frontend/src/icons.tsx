@@ -52,6 +52,14 @@ export const WarningIcon = () => (
   </Icon>
 );
 
+/** Crossed out while the password can be read, because a tap then hides it. */
+export const EyeIcon = ({ crossed }: { crossed: boolean }) => (
+  <Icon>
+    <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z" />
+    {crossed && <path d="M4 4l16 16" />}
+  </Icon>
+);
+
 export const FactoryIcon = () => <Icon>{DRAWINGS.production}</Icon>;
 
 export const HomeIcon = () => (

@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { guideUrl, type Guide } from "./guide";
 import { useMasters, type useSave } from "./hooks";
-import { Tick, type Tab } from "./icons";
+import { EyeIcon, Tick, type Tab } from "./icons";
 import { setLanguage, useLanguage, useText } from "./language";
 
 export function LanguageSwitch() {
@@ -109,8 +109,14 @@ export function PasswordField(props: {
           onChange={(e) => props.onChange(e.target.value)}
         />
       </Field>
-      <button type="button" className="link" aria-pressed={shown} onClick={() => setShown(!shown)}>
-        {shown ? t.account.hide : t.account.show}
+      <button
+        type="button"
+        className="eye"
+        aria-label={shown ? t.account.hide : t.account.show}
+        title={shown ? t.account.hide : t.account.show}
+        onClick={() => setShown(!shown)}
+      >
+        <EyeIcon crossed={shown} />
       </button>
     </div>
   );
