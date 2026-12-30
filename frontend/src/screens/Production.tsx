@@ -29,18 +29,25 @@ function Batches() {
   const t = useText();
   return (
     <Loaded from={batches} empty={t.production.noBatches}>
-      {(rows) => rows.map((b) => <Batch key={b.id} batch={b} onChanged={batches.reload} />)}
+      {(rows) => (
+        <div className="tiles">
+          {rows.map((b) => (
+            <Batch key={b.id} batch={b} onChanged={batches.reload} />
+          ))}
+        </div>
+      )}
     </Loaded>
   );
 }
 
-function Batch({ batch, onChanged }: { batch: ProductionBatch; onChanged: () => void }) {
+export function Batch({ batch, onChanged }: { batch: ProductionBatch; onChanged: () => void }) {
   const [open, setOpen] = useState<"" | "quality" | "pack">("");
   const t = useText();
   const total = (key: "accepted_quantity" | "rejected_quantity") =>
     batch.quality_records.reduce((sum, q) => sum + Number(q[key]), 0);
   const toCheck = piecesToCheck(batch.total_produced_quantity, batch.quality_records);
   const accepted = total("accepted_quantity");
+  const rejected = total("rejected_quantity");
   const toggle = (part: typeof open) => setOpen(open === part ? "" : part);
 
   return (
@@ -56,13 +63,13 @@ function Batch({ batch, onChanged }: { batch: ProductionBatch; onChanged: () => 
           <dt>{t.production.made}</dt>
           <dd>{formatNumber(batch.total_produced_quantity)}</dd>
         </div>
-        <div>
+        <div className={accepted > 0 ? "good" : undefined}>
           <dt>{t.production.accepted}</dt>
           <dd>{formatNumber(accepted)}</dd>
         </div>
-        <div>
+        <div className={rejected > 0 ? "bad" : undefined}>
           <dt>{t.production.rejected}</dt>
-          <dd>{formatNumber(total("rejected_quantity"))}</dd>
+          <dd>{formatNumber(rejected)}</dd>
         </div>
         <div className={toCheck > 0 ? "waiting" : undefined}>
           <dt>{t.production.toCheck}</dt>

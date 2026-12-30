@@ -38,6 +38,22 @@ export const Tick = () => (
   </Icon>
 );
 
+const ARROWS = { left: "M15 5l-7 7 7 7", right: "M9 5l7 7-7 7", down: "M5 9l7 7 7-7" };
+
+export const ArrowIcon = ({ to }: { to: keyof typeof ARROWS }) => (
+  <Icon>
+    <path d={ARROWS[to]} />
+  </Icon>
+);
+
+export const WarningIcon = () => (
+  <Icon>
+    <path d="M12 4l9 16H3zM12 10v4.5M12 17.4v.1" />
+  </Icon>
+);
+
+export const FactoryIcon = () => <Icon>{DRAWINGS.production}</Icon>;
+
 export const HomeIcon = () => (
   <Icon>
     <path d="M3 11.5L12 4l9 7.5M6 9.5V20h12V9.5M10 20v-6h4v6" />

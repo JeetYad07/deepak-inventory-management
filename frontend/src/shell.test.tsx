@@ -6,8 +6,8 @@ import { MastersContext, type Masters } from "./hooks";
 import { Account } from "./screens/Account";
 import { Login } from "./screens/Login";
 import { Material } from "./screens/Material";
-import { MaterialResult, Production } from "./screens/Production";
-import { Stock } from "./screens/Stock";
+import { Batch, MaterialResult, Production } from "./screens/Production";
+import { SizeStock, Stock } from "./screens/Stock";
 import { Wages } from "./screens/Wages";
 import { Work } from "./screens/Work";
 import { en, hinglish } from "./texts";
@@ -104,6 +104,34 @@ describe("the material check answer", () => {
     const answer = html(<MaterialResult result={{ can_produce: true, items: [{ ...item, shortage: "0" }] }} pieces="10" />);
     expect(answer).toContain("notice ok");
     expect(answer).toContain("Poora hai");
+  });
+});
+
+describe("the colours that carry a meaning", () => {
+  const batch = (accepted: string, rejected: string) =>
+    html(
+      <Batch
+        batch={{
+          id: "1", batch_number: "PRD-1", product_id: "1", product_size_id: "1", product_name: "A", size_name: "6",
+          production_date: "2026-03-10", total_produced_quantity: "100",
+          quality_records: [{ id: "1", accepted_quantity: accepted, rejected_quantity: rejected }],
+        }}
+        onChanged={nothing}
+      />,
+    );
+  it("mark passed, failed and waiting pieces of a batch", () => {
+    expect(batch("80", "5")).toMatch(/class="good"><dt>Pass<\/dt><dd>80</);
+    expect(batch("80", "5")).toMatch(/class="bad"><dt>Fail<\/dt><dd>5</);
+    expect(batch("80", "5")).toMatch(/class="waiting"><dt>Check baaki<\/dt><dd>15</);
+  });
+  it("leave a count of nothing plain", () => {
+    expect(batch("0", "0")).not.toMatch(/class="(good|bad)"/);
+    expect(batch("100", "0")).not.toMatch(/class="(waiting|bad)"/);
+  });
+  it("mark material that has run out", () => {
+    const item = { id: "1", product_id: "1", product_size_id: "1", component_id: "1", product_name: "A", size_name: "6", component_name: "Cap", unit: "PCS" };
+    expect(html(<SizeStock items={[{ ...item, quantity: "0.000" }]} />)).toContain('class="figure short"');
+    expect(html(<SizeStock items={[{ ...item, quantity: "5" }]} />)).not.toContain("short");
   });
 });
 

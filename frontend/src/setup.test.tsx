@@ -79,6 +79,11 @@ describe("the setup page", () => {
     expect(home).toContain(">12<");
     expect(home).not.toContain("short");
   });
+  it("tags missing materials as wrong and a missing rate as waiting", () => {
+    const home = html(<SetupHome summary={{ ...summary, sizes_without_materials: ["a"], work_types_without_rate: ["b"] }} />);
+    expect(home).toMatch(/class="tag bad">.*?1 size mein maal nahi likha</);
+    expect(home).toMatch(/class="tag waiting">.*?rate nahi hai</);
+  });
   it("points out only what is missing", () => {
     const home = html(<SetupHome summary={{ ...summary, sizes_without_materials: ["a", "b"] }} />);
     expect(home).toContain("2 size mein maal nahi likha");

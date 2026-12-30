@@ -46,7 +46,7 @@ export function SetupList<T extends { id: string; name: string }>(props: {
   return (
     <>
       <div className="buttons">
-        <button type="button" aria-expanded={openId === NEW} onClick={() => setOpenId(openId === NEW ? "" : NEW)}>
+        <button type="button" className="strong" aria-expanded={openId === NEW} onClick={() => setOpenId(openId === NEW ? "" : NEW)}>
           {props.addLabel}
         </button>
       </div>

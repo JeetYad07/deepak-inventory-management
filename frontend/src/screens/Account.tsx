@@ -14,30 +14,42 @@ export function Account({ onSignOut }: { onSignOut: () => void }) {
   return (
     <>
       <PageTitle guide="account">{t.account.title}</PageTitle>
-      <p>
-        {user.full_name}
-        <br />
-        <small>{login}</small>
-      </p>
-      <button type="button" className="primary" onClick={onSignOut}>
-        {t.signOut}
-      </button>
-      <a className="link" href={guideUrl("full-guide", language)} target="_blank" rel="noreferrer">
-        {t.guide.full}
-      </a>
-      {user.role === "OWNER" && (
-        <>
-          <a className="primary button" href="#/setup">
-            {t.setup.title}
+      <div className="tiles">
+        <section className="panel">
+          <p>
+            <strong>{user.full_name}</strong>
+            <br />
+            <small>{login}</small>
+          </p>
+          <button type="button" className="primary" onClick={onSignOut}>
+            {t.signOut}
+          </button>
+          {user.role === "OWNER" && (
+            <a className="primary button navy" href="#/setup">
+              {t.setup.title}
+            </a>
+          )}
+          <a className="link" href={guideUrl("full-guide", language)} target="_blank" rel="noreferrer">
+            {t.guide.full}
           </a>
-          <h2>{t.account.supervisorLogin}</h2>
-          <SupervisorLogin />
-          <h2>{t.account.myName}</h2>
-          <MyLoginName current={user.username ?? ""} onSaved={setLogin} />
-        </>
-      )}
-      <h2>{t.account.change}</h2>
-      <ChangePassword login={login} hint={user.role === "OWNER" ? t.account.ownerHint : t.account.pinHint} />
+        </section>
+        {user.role === "OWNER" && (
+          <>
+            <section className="panel">
+              <h2>{t.account.supervisorLogin}</h2>
+              <SupervisorLogin />
+            </section>
+            <section className="panel">
+              <h2>{t.account.myName}</h2>
+              <MyLoginName current={user.username ?? ""} onSaved={setLogin} />
+            </section>
+          </>
+        )}
+        <section className="panel">
+          <h2>{t.account.change}</h2>
+          <ChangePassword login={login} hint={user.role === "OWNER" ? t.account.ownerHint : t.account.pinHint} />
+        </section>
+      </div>
     </>
   );
 }

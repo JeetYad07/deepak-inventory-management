@@ -10,7 +10,9 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fontsource/instrument-sans": "6.0.1",
     "@fontsource/mukta": "5.3.1",
+    "@fontsource/wix-madefor-display": "6.0.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-is": "19.3.1",
