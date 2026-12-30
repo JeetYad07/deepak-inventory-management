@@ -1,0 +1,185 @@
+<!DOCTYPE html><html lang="hi-Latn"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In (Login) — Factory Register</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="1dfcb79abf64455b===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#8E2428',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#FFEDEB',
+        'on-primary-container': '#670410',
+        'secondary': '#1A2B4C',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#D8E2FF',
+        'on-secondary-container': '#071B3B',
+        'tertiary': '#904D00',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#FEF3C7',
+        'on-tertiary-container': '#4D2600',
+        'success': '#166534',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#93000A',
+        'background': '#EEF2F7',
+        'on-background': '#0B1C30',
+        'surface': '#F8FAFC',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F1F5F9',
+        'surface-container': '#E2E8F0',
+        'surface-container-high': '#CBD5E1',
+        'on-surface': '#0B1C30',
+        'on-surface-variant': '#475569',
+        'outline': '#64748B',
+        'outline-variant': '#CBD5E1',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Wix Madefor Display"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-primary text-on-primary font-body antialiased">
+  <main class="min-h-screen flex flex-col items-center justify-center px-page-margin py-gutter-xl gap-gutter-xl">
+    <!-- Brand Title -->
+    <div class="flex items-center gap-gutter-sm">
+      <span class="material-symbols-outlined text-[28px]" aria-hidden="true">factory</span>
+      <h1 class="font-headline text-headline-lg text-on-primary" data-design-text-token="headline-lg">Factory register</h1>
+    </div>
+
+    <!-- Centered Auth Card -->
+    <form class="w-full max-w-sm bg-surface-container-lowest text-on-surface rounded-md p-gutter-xl flex flex-col gap-gutter-lg shadow-lg">
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md" data-hi="Login naam ya email" data-en="Login name or email">Login naam ya email</span>
+        <input type="text" autocomplete="username" placeholder="deepak" class="min-h-[44px] w-full rounded border border-outline-variant bg-surface-container-lowest px-gutter-md font-body text-body-lg text-on-surface placeholder:text-outline focus:border-secondary focus:ring-1 focus:ring-secondary">
+      </label>
+
+      <div class="flex flex-col gap-gutter-xs">
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md" data-hi="PIN ya password" data-en="PIN or password">PIN ya password</span>
+          <div class="relative flex items-center">
+            <input id="pin-input" type="password" inputmode="numeric" autocomplete="current-password" placeholder="••••" class="min-h-[44px] w-full rounded border border-outline-variant bg-surface-container-lowest pl-gutter-md pr-12 font-body text-body-lg text-on-surface placeholder:text-outline focus:border-secondary focus:ring-1 focus:ring-secondary">
+            <button id="show-pin" type="button" aria-label="Dikhao" class="absolute right-0 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-r text-on-surface-variant hover:text-secondary focus:outline-none focus:ring-1 focus:ring-secondary">
+              <span id="show-pin-icon" class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
+            </button>
+          </div>
+        </label>
+        <button type="button" class="self-start min-h-[36px] font-label text-label-md text-secondary underline underline-offset-4">
+          <span data-design-text-token="label-md" data-hi="ABC keyboard" data-en="ABC keyboard">ABC keyboard</span>
+        </button>
+      </div>
+
+      <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="min-h-[48px] w-full rounded bg-primary text-on-primary font-label text-label-lg hover:bg-secondary transition-colors duration-state-change">
+        <span data-design-text-token="label-lg" data-hi="Login karo" data-en="Sign in">Login karo</span>
+      </button>
+    </form>
+
+    <!-- Language & Guide Links -->
+    <div class="flex flex-col items-center gap-gutter-sm">
+      <button id="lang-toggle" type="button" class="min-h-[44px] px-gutter-md font-label text-label-lg text-on-primary underline underline-offset-4 hover:opacity-90">
+        <span data-design-text-token="label-lg" data-hi="English" data-en="Hinglish">English</span>
+      </button>
+      <a href="#/guide" class="min-h-[44px] px-gutter-md flex items-center font-label text-label-md text-on-primary underline underline-offset-4 hover:opacity-90">
+        <span data-design-text-token="label-md" data-hi="Kaise karein?" data-en="How to?">Kaise karein?</span>
+      </a>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      var lang = 'hinglish';
+      var btn = document.getElementById('lang-toggle');
+      if (btn) {
+        btn.addEventListener('click', function () {
+          lang = lang === 'hinglish' ? 'en' : 'hinglish';
+          document.documentElement.lang = lang === 'hinglish' ? 'hi-Latn' : 'en';
+          var nodes = document.querySelectorAll('[data-hi][data-en]');
+          for (var i = 0; i < nodes.length; i++) {
+            nodes[i].textContent = nodes[i].getAttribute(lang === 'hinglish' ? 'data-hi' : 'data-en');
+          }
+        });
+      }
+
+      var showBtn = document.getElementById('show-pin');
+      var showIcon = document.getElementById('show-pin-icon');
+      var pinInput = document.getElementById('pin-input');
+      if (showBtn && pinInput) {
+        showBtn.addEventListener('click', function () {
+          var isHidden = pinInput.type === 'password';
+          pinInput.type = isHidden ? 'text' : 'password';
+          if (showIcon) {
+            showIcon.textContent = isHidden ? 'visibility_off' : 'visibility';
+          }
+          showBtn.setAttribute('aria-label', isHidden ? 'Chhupao' : 'Dikhao');
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

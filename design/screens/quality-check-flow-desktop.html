@@ -1,0 +1,202 @@
+<!DOCTYPE html><html lang="hi-Latn"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quality Check Flow — Desktop — Factory Register</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="1dfcb79abf64455b===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#8E2428',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#FFEDEB',
+        'on-primary-container': '#670410',
+        'secondary': '#1A2B4C',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#D8E2FF',
+        'on-secondary-container': '#071B3B',
+        'tertiary': '#904D00',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#FEF3C7',
+        'on-tertiary-container': '#4D2600',
+        'success': '#166534',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#93000A',
+        'background': '#EEF2F7',
+        'on-background': '#0B1C30',
+        'surface': '#F8FAFC',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F1F5F9',
+        'surface-container': '#E2E8F0',
+        'surface-container-high': '#CBD5E1',
+        'on-surface': '#0B1C30',
+        'on-surface-variant': '#475569',
+        'outline': '#64748B',
+        'outline-variant': '#CBD5E1',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Wix Madefor Display"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col">
+    <!-- Contextual Task Flow Header -->
+    <header class="sticky top-0 z-30 bg-primary text-on-primary px-gutter-xl min-h-[56px] flex items-center justify-between gap-gutter-md">
+      <a href="#/production" class="flex items-center gap-gutter-sm min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-primary rounded">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+        <span class="font-headline text-title-md whitespace-nowrap" data-design-text-token="title-md" data-hi="Quality check karo" data-en="Quality check">Quality check karo</span>
+      </a>
+      <button id="lang-toggle" type="button" class="min-h-[44px] px-gutter-md flex items-center justify-center font-label text-label-md underline underline-offset-4 hover:opacity-90 rounded">
+        <span data-design-text-token="label-md" data-hi="English" data-en="Hinglish">English</span>
+      </button>
+    </header>
+
+    <!-- Main Desktop Content -->
+    <main class="flex-1 w-full max-w-4xl mx-auto px-gutter-xl py-gutter-xl grid grid-cols-1 md:grid-cols-[1fr_1.2fr] gap-gutter-xl items-start">
+      <!-- Left Column: Batch Summary & Persistent Saved Banner -->
+      <div class="flex flex-col gap-gutter-lg">
+        <section class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-xl flex flex-col gap-gutter-lg">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Product A, size 6</h1>
+            <p class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">PRD-2026-0002 · 28 Dec 2026</p>
+          </div>
+          <div class="p-gutter-lg rounded bg-tertiary-container text-on-tertiary-container flex items-center justify-between">
+            <span class="font-label text-label-lg" data-design-text-token="label-lg" data-hi="Check baaki" data-en="To check">Check baaki</span>
+            <span class="font-headline text-headline-lg tabular-nums" data-design-text-token="headline-lg">8,000</span>
+          </div>
+        </section>
+
+        <!-- Persistent Saved Banner -->
+        <div id="saved-panel" role="status" class="bg-success text-on-success rounded-md p-gutter-lg shadow-sm flex items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-md">
+            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">check_circle</span>
+            <span class="font-headline text-title-md tabular-nums" data-design-text-token="title-md" data-hi="Quality check save ho gaya" data-en="Quality check saved">Quality check save ho gaya</span>
+          </div>
+          <button id="close-saved" type="button" aria-label="Band karo" class="min-h-[44px] min-w-[44px] flex items-center justify-center rounded hover:opacity-80">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right Column: Quality Check Form -->
+      <form class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-xl flex flex-col gap-gutter-lg">
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-lg text-on-success-container" data-design-text-token="label-lg" data-hi="Pass (Accepted)" data-en="Accepted">Pass (Accepted)</span>
+          <input id="qc-pass" type="number" inputmode="numeric" value="7500" class="min-h-[48px] w-full rounded border border-outline-variant bg-surface-container-lowest px-gutter-md font-headline text-title-md text-on-surface tabular-nums focus:border-secondary focus:ring-1 focus:ring-secondary">
+        </label>
+
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-lg text-on-error-container" data-design-text-token="label-lg" data-hi="Fail (Rejected)" data-en="Rejected">Fail (Rejected)</span>
+          <input id="qc-fail" type="number" inputmode="numeric" value="500" class="min-h-[48px] w-full rounded border border-outline-variant bg-surface-container-lowest px-gutter-md font-headline text-title-md text-on-surface tabular-nums focus:border-secondary focus:ring-1 focus:ring-secondary">
+        </label>
+
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg" data-hi="Dobara karna hai" data-en="Needs rework">Dobara karna hai</span>
+          <input id="qc-rework" type="number" inputmode="numeric" placeholder="0" class="min-h-[48px] w-full rounded border border-outline-variant bg-surface-container-lowest px-gutter-md font-headline text-title-md text-on-surface tabular-nums placeholder:text-outline focus:border-secondary focus:ring-1 focus:ring-secondary">
+        </label>
+
+        <div class="p-gutter-md rounded bg-surface-container-low flex items-center justify-between">
+          <span class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md" data-hi="Ab baaki bache" data-en="Remaining after save">Ab baaki bache</span>
+          <span id="qc-remaining" class="font-headline text-title-md text-on-surface tabular-nums" data-design-text-token="title-md">0 pcs</span>
+        </div>
+
+        <button id="qc-save-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="min-h-[48px] w-full rounded bg-primary text-on-primary font-label text-label-lg hover:bg-secondary transition-colors duration-state-change">
+          <span data-design-text-token="label-lg" data-hi="Quality check save karo" data-en="Save quality check">Quality check save karo</span>
+        </button>
+      </form>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var lang = 'hinglish';
+      var btn = document.getElementById('lang-toggle');
+      if (btn) {
+        btn.addEventListener('click', function () {
+          lang = lang === 'hinglish' ? 'en' : 'hinglish';
+          document.documentElement.lang = lang === 'hinglish' ? 'hi-Latn' : 'en';
+          var nodes = document.querySelectorAll('[data-hi][data-en]');
+          for (var i = 0; i < nodes.length; i++) {
+            nodes[i].textContent = nodes[i].getAttribute(lang === 'hinglish' ? 'data-hi' : 'data-en');
+          }
+        });
+      }
+
+      var closeBtn = document.getElementById('close-saved');
+      var panel = document.getElementById('saved-panel');
+      if (closeBtn && panel) {
+        closeBtn.addEventListener('click', function () {
+          panel.style.display = 'none';
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>
