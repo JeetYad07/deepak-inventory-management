@@ -194,6 +194,7 @@ Base URL: `/api/v1`
 | | GET | `/workers/{id}/material-balance` | Authenticated | View worker outstanding component balances |
 | | GET | `/workers/{id}/earnings` | OWNER, or a supervisor allowed to pay | Worker earnings, payments & balance summary |
 | | GET | `/workers/{id}/payments` | OWNER, or a supervisor allowed to pay | Worker payment transaction history |
+| | GET | `/workers/{id}/monthly-work.xlsx?month=` | OWNER, or a supervisor allowed to pay | One month of a worker's work, as an Excel file |
 | | GET | `/workers/{id}/wage-slip?month=` | OWNER, or a supervisor allowed to pay | One month in totals: left before, earned, paid, left at the end |
 | **Work Types** | GET | `/work-types` | Authenticated | List configurable operations |
 | | POST | `/work-types` | OWNER | Create new operation |
@@ -334,7 +335,7 @@ A phone-friendly web app for daily entry lives in `frontend/`. Its own guide is 
 
 Wages (**Paisa**) are for the owner only. In **Account**, under the supervisor's login, the owner can let a supervisor pay workers; that supervisor then sees every worker's wages and can record payments. Each payment shows who recorded it. Only the owner can cancel a wrong payment: it stays in the list, crossed out with the reason, and no longer counts.
 
-Under each worker in **Paisa** there is a monthly slip in totals, which can be sent to the worker on WhatsApp. It opens on the worker's own number if one is saved. At the bottom of **Paisa**, one Excel file gives every worker's salary for any of the last twelve months.
+Under each worker in **Paisa** there is a monthly slip in totals, which can be sent to the worker on WhatsApp. It opens on the worker's own number if one is saved. Beside it, an Excel file shows that worker's work in the month, in totals and day by day. At the bottom of **Paisa**, one Excel file gives every worker's salary for any of the last twelve months.
 
 The owner's first page is **Aaj** (Today): what needs an answer, the day's production and wages, and the total still to pay. Below that are a chart of the last seven days, a chart of the products made in them, the workers of the day, and how long material will last. A size counts as low when its material covers less than three days, at the pace of the last thirty. The home icon leads back to it.
 
@@ -438,5 +439,7 @@ For 4-5 people a day, stay on Render and Neon and move both to paid plans. Price
 1. **Render, $7 a month:** in the `factory-register` service, change the instance type from Free to the cheapest paid one (512 MB). It no longer sleeps. In the same step, change `plan: free` in `render.yaml` to the plan you chose, or the next Blueprint sync can move the service back.
 2. **Neon, pay as you go:** move the project to the Launch plan and set its history to 7 days. About $8 a month is an estimate, for 10 active hours a day at the smallest size (0.25 CU).
 3. **Backups:** turn on the nightly backup from [the design](docs/superpowers/specs/2026-12-25-daily-backup-design.md) before real wages are entered. An Excel export is not a backup, because it cannot be loaded back.
+
+On Render's free plan, an uptime monitor such as UptimeRobot can keep the app awake by opening `/health` every 5 minutes. That address does not use the database. It uses up to 744 of the 750 free hours a month, so keep only one free service in that Render account.
 
 To start cheaper, do steps 1 and 3 first: the free Neon plan keeps only 6 hours of history, so the nightly backup matters more there. Render's own `onrender.com` address is enough; a domain name is optional.

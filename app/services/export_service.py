@@ -1,7 +1,9 @@
+import uuid
 from datetime import date, timedelta
 from decimal import Decimal
-from typing import Iterator
+from typing import Dict, Iterator, Tuple
 
+from fastapi import HTTPException
 from openpyxl import Workbook
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
@@ -17,6 +19,12 @@ MOVED = {
     MaterialMovementType.RETURN: "Returned",
     MaterialMovementType.SCRAP: "Scrap",
 }
+
+
+def _month(month: str) -> Tuple[date, date]:
+    """The first day of a month such as 2026-12, and of the next one."""
+    start = date.fromisoformat(f"{month}-01")
+    return start, (start + timedelta(days=31)).replace(day=1)
 
 
 class ExportService:
@@ -49,8 +57,7 @@ class ExportService:
 
     def monthly_salary(self, month: str) -> bytes:
         """Every worker who earned, was paid or was owed something, with the figures of the monthly slip."""
-        start = date.fromisoformat(f"{month}-01")
-        end = (start + timedelta(days=31)).replace(day=1)
+        start, end = _month(month)
         earned = self._totals(DailyWorkEntry, DailyWorkEntry.work_date, start, end).subquery()
         paid = (
             self._totals(WorkerPayment, WorkerPayment.payment_date, start, end)
@@ -76,6 +83,54 @@ class ExportService:
             f"Salary {month}",
             ["Worker code", "Worker", "Phone", "Left from before", "Earned", "Paid", "Left to pay (minus is advance)"],
             rows,
+        )
+        return to_bytes(book)
+
+    def worker_month(self, worker_id: uuid.UUID, month: str) -> bytes:
+        """What one worker did in a month: in totals, and day by day."""
+        worker = self.db.get(Worker, worker_id)
+        if not worker:
+            raise HTTPException(status_code=404, detail="Worker not found.")
+        start, end = _month(month)
+        days = self.db.execute(
+            select(
+                DailyWorkEntry.work_date,
+                Product.name,
+                ProductSize.size_name,
+                WorkType.name,
+                DailyWorkEntry.quantity,
+                DailyWorkEntry.unit,
+                DailyWorkEntry.applicable_rate,
+                DailyWorkEntry.amount,
+            )
+            .join(Product, DailyWorkEntry.product_id == Product.id)
+            .join(ProductSize, DailyWorkEntry.product_size_id == ProductSize.id)
+            .join(WorkType, DailyWorkEntry.work_type_id == WorkType.id)
+            .where(DailyWorkEntry.worker_id == worker_id, DailyWorkEntry.work_date >= start, DailyWorkEntry.work_date < end)
+            .order_by(DailyWorkEntry.work_date, Product.name, ProductSize.size_name, WorkType.name)
+        ).all()
+        sums: Dict[tuple, list] = {}
+        for _, product, size, work, quantity, unit, _, amount in days:
+            line = sums.setdefault((product, size, work, unit), [Decimal("0"), Decimal("0")])
+            line[0] += quantity
+            line[1] += amount
+        totals = [[product, size, work, q, unit, a] for (product, size, work, unit), (q, a) in sorted(sums.items())]
+        if totals:
+            # Pieces are not added up, because the same piece passes through several types of work
+            totals.append(["Total", None, None, None, None, sum(row[5] for row in totals)])
+        book = Workbook(write_only=True)
+        add_sheet(
+            book,
+            "Month total",
+            ["Product", "Size", "Type of work", "Pieces", "Unit", "Amount"],
+            totals,
+            above=f"{worker.name} ({worker.worker_code}), {month}",
+        )
+        add_sheet(
+            book,
+            "Day by day",
+            ["Date", "Product", "Size", "Type of work", "Pieces", "Unit", "Rate", "Amount"],
+            days,
         )
         return to_bytes(book)
 
