@@ -192,3 +192,16 @@ def export_daily_workers(
         media_type=XLSX,
         headers={"Content-Disposition": f'attachment; filename="factory-report-{start}-to-{end}.xlsx"'},
     )
+
+
+@router.get("/monthly-salary.xlsx", response_class=Response, summary="Every worker's salary for a month, as an Excel file")
+def export_monthly_salary(
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(require_payer)],
+    month: Annotated[str, Query(pattern=r"^20\d\d-(0[1-9]|1[0-2])$", description="Like 2026-12")],
+) -> Response:
+    return Response(
+        ExportService(db).monthly_salary(month),
+        media_type=XLSX,
+        headers={"Content-Disposition": f'attachment; filename="salary-{month}.xlsx"'},
+    )

@@ -1,11 +1,12 @@
-from datetime import date
+from datetime import date, timedelta
+from decimal import Decimal
 from typing import Iterator
 
 from openpyxl import Workbook
-from sqlalchemy import select
+from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
-from app.models.daily_work import DailyWorkEntry
+from app.models.daily_work import DailyWorkEntry, WorkerPayment
 from app.models.inventory import MaterialIssue, MaterialIssueItem, MaterialMovementType
 from app.models.master_data import Component, Product, ProductSize, Worker, WorkType
 from app.services.daily_report_service import DailyReportService
@@ -45,6 +46,51 @@ class ExportService:
             self._summary(start, end, with_amounts),
         )
         return to_bytes(book)
+
+    def monthly_salary(self, month: str) -> bytes:
+        """Every worker who earned, was paid or was owed something, with the figures of the monthly slip."""
+        start = date.fromisoformat(f"{month}-01")
+        end = (start + timedelta(days=31)).replace(day=1)
+        earned = self._totals(DailyWorkEntry, DailyWorkEntry.work_date, start, end).subquery()
+        paid = (
+            self._totals(WorkerPayment, WorkerPayment.payment_date, start, end)
+            .where(WorkerPayment.cancelled_at.is_(None))
+            .subquery()
+        )
+        rows = []
+        for code, name, phone, *amounts in self.db.execute(
+            select(Worker.worker_code, Worker.name, Worker.phone, earned.c.before, earned.c.month, paid.c.before, paid.c.month)
+            .outerjoin(earned, earned.c.worker_id == Worker.id)
+            .outerjoin(paid, paid.c.worker_id == Worker.id)
+            .order_by(Worker.name, Worker.worker_code)
+        ):
+            earned_before, earned_now, paid_before, paid_now = (a or Decimal("0") for a in amounts)
+            before = earned_before - paid_before
+            if before or earned_now or paid_now:
+                rows.append([code, name, phone, before, earned_now, paid_now, before + earned_now - paid_now])
+        if rows:
+            rows.append([None, "Total", None, *(sum(column) for column in list(zip(*rows))[3:])])
+        book = Workbook(write_only=True)
+        add_sheet(
+            book,
+            f"Salary {month}",
+            ["Worker code", "Worker", "Phone", "Left from before", "Earned", "Paid", "Left to pay (minus is advance)"],
+            rows,
+        )
+        return to_bytes(book)
+
+    @staticmethod
+    def _totals(model, day, start: date, end: date):
+        """Each worker's amounts before the month, and in it."""
+        return (
+            select(
+                model.worker_id,
+                func.sum(case((day < start, model.amount), else_=0)).label("before"),
+                func.sum(case((day >= start, model.amount), else_=0)).label("month"),
+            )
+            .where(day < end)
+            .group_by(model.worker_id)
+        )
 
     def _given(self, start: date, end: date):
         return self.db.execute(

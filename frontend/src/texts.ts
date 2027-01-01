@@ -332,6 +332,7 @@ export const en = {
     pickPerson: "No mobile number is saved for this worker, so choose the person in WhatsApp.",
   },
   wages: {
+    salaryExcel: "Everyone's salary for a month",
     title: "Wages",
     about: "See what each worker earned, was paid and is still owed. Save payments here.",
     noWorkers: "No workers yet. The owner can add them.",
@@ -697,6 +698,7 @@ export const hinglish: Texts = {
     pickPerson: "Is karigar ka mobile number save nahi hai, isliye WhatsApp mein naam chuno.",
   },
   wages: {
+    salaryExcel: "Sabki mahine ki salary",
     title: "Paisa",
     about: "Kis karigar ne kitna kamaya, kitna mila aur kitna baaki hai. Payment yahin save karo.",
     noWorkers: "Abhi koi karigar nahi hai. Malik jod sakte hain.",

@@ -46,3 +46,10 @@ describe("the WhatsApp link", () => {
     expect(whatsAppLink(phone, "hi")).toBe("https://wa.me/?text=hi");
   });
 });
+
+it("offers a year of months when asked", () => {
+  const months = recentMonths("2027-01-02", 12);
+  expect(months).toHaveLength(12);
+  expect([months[0], months[11]]).toEqual(["2027-01", "2026-02"]);
+  expect(recentMonths("2027-01-02")).toHaveLength(6);
+});

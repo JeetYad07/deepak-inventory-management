@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { api } from "../api";
+import { api, download } from "../api";
 import { filledRows, formatDate, formatNumber, formatRupees, localDate } from "../helpers";
 import { useLoad, useMasters, useSave } from "../hooks";
 import { useText } from "../language";
@@ -42,7 +42,29 @@ export function Wages() {
           })
         }
       </Loaded>
+      <h2>{t.wages.salaryExcel}</h2>
+      <SalaryForm />
     </>
+  );
+}
+
+/** Every worker's month in one file, for the owner's own records. */
+function SalaryForm() {
+  const today = localDate();
+  const [month, setMonth] = useState(() => usualMonth(today));
+  const saving = useSave();
+  const t = useText();
+  return (
+    <SaveForm
+      saving={saving}
+      button={t.report.download}
+      onSave={async () => {
+        await download(`/reports/monthly-salary.xlsx?month=${month}`, `salary-${month}.xlsx`);
+        return null;
+      }}
+    >
+      <Picker label={t.slip.month} value={month} onChange={setMonth} options={recentMonths(today, 12).map((id) => ({ id, name: monthName(id) }))} />
+    </SaveForm>
   );
 }
 

@@ -9,9 +9,9 @@ const PAYING_UNTIL = 10;
 
 const parts = (iso: string) => iso.split("-").map(Number);
 
-export function recentMonths(today: string): string[] {
+export function recentMonths(today: string, count = 6): string[] {
   const [year, month] = parts(today);
-  return Array.from({ length: 6 }, (_, back) => localDate(new Date(year, month - 1 - back, 1)).slice(0, 7));
+  return Array.from({ length: count }, (_, back) => localDate(new Date(year, month - 1 - back, 1)).slice(0, 7));
 }
 
 export const usualMonth = (today: string) => recentMonths(today)[parts(today)[2] <= PAYING_UNTIL ? 1 : 0];
