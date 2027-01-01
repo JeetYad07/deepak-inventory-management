@@ -249,6 +249,7 @@ Base URL: `/api/v1`
 | | GET | `/reports/packing` | Authenticated | Finished goods packing report |
 | | GET | `/reports/daily-workers?day=` | Authenticated | What each worker was given and made on a day; amounts only for people who may pay |
 | | GET | `/reports/daily-workers.xlsx?start=&end=` | Authenticated | The same for up to 366 days, as an Excel file |
+| | GET | `/reports/monthly-salary.xlsx?month=` | OWNER, or a supervisor allowed to pay | Every worker's salary for a month, as an Excel file |
 | | GET | `/reports/worker-earnings` | OWNER, or a supervisor allowed to pay | Worker earnings & payments summary |
 
 ---
@@ -333,7 +334,7 @@ A phone-friendly web app for daily entry lives in `frontend/`. Its own guide is 
 
 Wages (**Paisa**) are for the owner only. In **Account**, under the supervisor's login, the owner can let a supervisor pay workers; that supervisor then sees every worker's wages and can record payments. Each payment shows who recorded it. Only the owner can cancel a wrong payment: it stays in the list, crossed out with the reason, and no longer counts.
 
-Under each worker in **Paisa** there is a monthly slip in totals, which can be sent to the worker on WhatsApp. It opens on the worker's own number if one is saved.
+Under each worker in **Paisa** there is a monthly slip in totals, which can be sent to the worker on WhatsApp. It opens on the worker's own number if one is saved. At the bottom of **Paisa**, one Excel file gives every worker's salary for any of the last twelve months.
 
 The owner's first page is **Aaj** (Today): what needs an answer, the day's production and wages, and the total still to pay. Below that are a chart of the last seven days, a chart of the products made in them, the workers of the day, and how long material will last. A size counts as low when its material covers less than three days, at the pace of the last thirty. The home icon leads back to it.
 
