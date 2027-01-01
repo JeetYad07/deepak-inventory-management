@@ -161,6 +161,19 @@ export type Earnings = {
 
 export type Payment = { id: string; payment_number: string; paid_by_name: string; payment_date: string; amount: string; payment_mode: "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE"; cancelled_at: string | null; cancelled_by_name: string | null; cancel_reason: string | null };
 
+export type ImportNote = { sheet: string; row: number; message: string };
+
+/** What an Excel file would add, or has added. */
+export type ImportResult = {
+  workers: number;
+  materials: number;
+  products: number;
+  sizes: number;
+  skipped: ImportNote[];
+  mistakes: ImportNote[];
+  saved: boolean;
+};
+
 export type MaterialLine = { product_name: string; size_name: string; component_name: string; quantity: string; unit: string };
 
 export type WorkerReport = {

@@ -1069,3 +1069,10 @@ summary {
   padding-bottom: 0.25rem;
   border-bottom: 1px solid var(--rule);
 }
+input[type="file"] {
+  padding-block: 0.625rem;
+}
+summary {
+  padding-block: 0.75rem;
+  cursor: pointer;
+}

@@ -19,10 +19,19 @@ let saves = 0;
 export const isSaving = () => saves > 0;
 
 export async function api<T>(method: Method, path: string, body?: unknown): Promise<T> {
-  if (method === "GET") return send<T>(method, path, body);
+  return method === "GET" ? send<T>(method, path, body) : whileSaving(() => send<T>(method, path, body));
+}
+
+export function upload<T>(path: string, file: File): Promise<T> {
+  const form = new FormData();
+  form.append("file", file);
+  return whileSaving(() => send<T>("POST", path, form));
+}
+
+async function whileSaving<T>(action: () => Promise<T>): Promise<T> {
   saves++;
   try {
-    return await send<T>(method, path, body);
+    return await action();
   } finally {
     saves--;
   }
@@ -48,16 +57,17 @@ export async function download(path: string, fileName: string): Promise<void> {
 
 /** Any answer that is not a success becomes an error in the person's language. */
 async function request(method: Method, path: string, body?: unknown): Promise<Response> {
+  const json = body !== undefined && !(body instanceof FormData);
   const token = localStorage.getItem(TOKEN_KEY);
   let response: Response;
   try {
     response = await fetch(`/api/v1${path}`, {
       method,
       headers: {
-        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+        ...(json ? { "Content-Type": "application/json" } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: json ? JSON.stringify(body) : (body as FormData | undefined),
     });
   } catch {
     throw new Error(text().noConnection);

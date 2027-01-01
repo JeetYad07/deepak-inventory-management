@@ -4,10 +4,10 @@ export const TAB_IDS = ["work", "material", "production", "stock", "wages"] as c
 export const SECTIONS = ["workers", "materials", "products", "rates"] as const;
 
 export type Page = (typeof TAB_IDS)[number] | "today" | "report" | "account" | "setup";
-export type Section = (typeof SECTIONS)[number] | "corrections";
+export type Section = (typeof SECTIONS)[number] | "corrections" | "import";
 
 const PAGES: readonly Page[] = ["today", "report", ...TAB_IDS, "account", "setup"];
-const PARTS: Partial<Record<Page, readonly Section[]>> = { setup: SECTIONS, stock: ["corrections"] };
+const PARTS: Partial<Record<Page, readonly Section[]>> = { setup: [...SECTIONS, "import"], stock: ["corrections"] };
 
 /** Reads an address such as #/setup/workers. An unknown one gives no page. */
 export function parsePage(hash: string): { page?: Page; section?: Section } {

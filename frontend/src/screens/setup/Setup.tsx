@@ -5,12 +5,13 @@ import { useText } from "../../language";
 import { SECTIONS, type Section } from "../../pages";
 import type { SetupSummary } from "../../types";
 import { Loaded, PageTitle } from "../../ui";
+import { Import } from "./Import";
 import { Materials } from "./Materials";
 import { Products } from "./Products";
 import { Rates } from "./Rates";
 import { Workers } from "./Workers";
 
-const SCREENS = { workers: Workers, materials: Materials, products: Products, rates: Rates };
+const SCREENS = { workers: Workers, materials: Materials, products: Products, rates: Rates, import: Import };
 
 export function Setup({ section }: { section?: Section }) {
   const t = useText();
@@ -21,7 +22,7 @@ export function Setup({ section }: { section?: Section }) {
         <ArrowIcon to="left" />
         {section ? t.setup.title : t.account.title}
       </a>
-      <PageTitle guide="setup">{section && section !== "corrections" ? t.setup[section] : t.setup.title}</PageTitle>
+      <PageTitle guide="setup">{section === "import" ? t.import.title : section && section !== "corrections" ? t.setup[section] : t.setup.title}</PageTitle>
       {Screen ? <Screen /> : <Home />}
     </>
   );
@@ -69,6 +70,15 @@ export function SetupHome({ summary }: { summary: SetupSummary }) {
             <ArrowIcon to="right" />
           </a>
         ))}
+      </div>
+      <div className="ruled">
+        <a className="line" href="#/setup/import">
+          <span className="line-name">
+            {t.import.title}
+            <small>{t.import.about}</small>
+          </span>
+          <ArrowIcon to="right" />
+        </a>
       </div>
     </>
   );
