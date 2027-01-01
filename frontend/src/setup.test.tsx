@@ -71,10 +71,10 @@ describe("the setup page", () => {
   const summary: SetupSummary = {
     workers: 12, materials: 8, products: 3, work_types: 5, sizes_without_materials: [], work_types_without_rate: [],
   };
-  it("shows four sections with their counts", () => {
+  it("shows four sections with their counts, and the Excel import", () => {
     const home = html(<SetupHome summary={summary} />);
     expect(home.match(/href="#\/setup\/\w+"/g)).toEqual([
-      'href="#/setup/workers"', 'href="#/setup/materials"', 'href="#/setup/products"', 'href="#/setup/rates"',
+      'href="#/setup/workers"', 'href="#/setup/materials"', 'href="#/setup/products"', 'href="#/setup/rates"', 'href="#/setup/import"',
     ]);
     expect(home).toContain(">12<");
     expect(home).not.toContain("short");

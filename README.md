@@ -205,6 +205,8 @@ Base URL: `/api/v1`
 | | POST | `/worker-payments` | OWNER, or a supervisor allowed to pay | Record payment to worker |
 | | POST | `/worker-payments/{id}/cancel` | OWNER | Cancel a wrong payment, keeping it in the list with the reason |
 | **Factory Setup** | GET | `/setup/summary` | OWNER | Counts, and what is still missing |
+| | GET | `/setup/import/template` | OWNER | Empty Excel file to fill in |
+| | POST | `/setup/import?save=` | OWNER | Check an Excel file of workers, materials and products, or save what is new |
 | **Dashboard** | GET | `/dashboard` | OWNER | The day's figures and what needs an answer |
 | **Processing** | POST | `/processing-batches` | SUPERVISOR/OWNER | Record machine raw input & output |
 | | GET | `/processing-batches` | Authenticated | List machine processing batches |
@@ -245,6 +247,8 @@ Base URL: `/api/v1`
 | | GET | `/reports/inventory` | Authenticated | Component warehouse inventory report |
 | | GET | `/reports/worker-held-stock`| Authenticated | Worker-held material balance report |
 | | GET | `/reports/packing` | Authenticated | Finished goods packing report |
+| | GET | `/reports/daily-workers?day=` | Authenticated | What each worker was given and made on a day; amounts only for people who may pay |
+| | GET | `/reports/daily-workers.xlsx?start=&end=` | Authenticated | The same for up to 366 days, as an Excel file |
 | | GET | `/reports/worker-earnings` | OWNER, or a supervisor allowed to pay | Worker earnings & payments summary |
 
 ---
@@ -332,6 +336,10 @@ Wages (**Paisa**) are for the owner only. In **Account**, under the supervisor's
 Under each worker in **Paisa** there is a monthly slip in totals, which can be sent to the worker on WhatsApp. It opens on the worker's own number if one is saved.
 
 The owner's first page is **Aaj** (Today): what needs an answer, the day's production and wages, and the total still to pay. Below that are a chart of the last seven days, a chart of the products made in them, the workers of the day, and how long material will last. A size counts as low when its material covers less than three days, at the pace of the last thirty. The home icon leads back to it.
+
+**Roz ka hisaab** (Daily report), linked from Kaam, Maal and the owner's Aaj, shows for a chosen day what each worker was given and made, what came back, and what they still hold now. Pieces from different types of work are never added up, because the same piece passes through several. Rupees show only to people who may see wages. **Excel download karo** saves one day, or up to 366, as an Excel file with three sheets: material given, work done and a worker summary.
+
+Owners can add many workers, materials and products at once under **Factory setup > Excel se jodo**: download the template, fill it in, check it, then save. Import only adds. What is already in the app is left out, and one mistake means nothing is saved. Two workers with the same name are told apart by their phone number.
 
 Owners set the factory up under **Factory setup** on the account page: workers, materials, products with their sizes and the materials for one piece, and types of work with their rates. The page shows what is still missing. Codes are made automatically, and nothing is deleted, only switched off. A new rate applies from its start date, and work already saved keeps its old rate. Enter opening stock under **Stock > Corrections**.
 
@@ -421,3 +429,13 @@ Render (`render.yaml`) runs the published image and builds nothing itself. GitHu
 - The service sleeps after 15 minutes without visitors, and the next visit then takes about a minute.
 - The database holds 1 GB, and stops until the next month if its monthly allowance runs out.
 - This is enough for a demo. Before real use, move to a paid plan and set up database backups. Backups run from a separate private repository, which also holds the restore steps; [the design](docs/superpowers/specs/2026-12-25-daily-backup-design.md) explains how.
+
+### Keeping it always on
+
+For 4-5 people a day, stay on Render and Neon and move both to paid plans. Prices were read on 1 January 2027; check them before paying.
+
+1. **Render, $7 a month:** in the `factory-register` service, change the instance type from Free to the cheapest paid one (512 MB). It no longer sleeps. In the same step, change `plan: free` in `render.yaml` to the plan you chose, or the next Blueprint sync can move the service back.
+2. **Neon, pay as you go:** move the project to the Launch plan and set its history to 7 days. About $8 a month is an estimate, for 10 active hours a day at the smallest size (0.25 CU).
+3. **Backups:** turn on the nightly backup from [the design](docs/superpowers/specs/2026-12-25-daily-backup-design.md) before real wages are entered. An Excel export is not a backup, because it cannot be loaded back.
+
+To start cheaper, do steps 1 and 3 first: the free Neon plan keeps only 6 hours of history, so the nightly backup matters more there. Render's own `onrender.com` address is enough; a domain name is optional.

@@ -1,12 +1,13 @@
 import uuid
 from datetime import date
 from typing import Annotated, List, Optional
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session
 
-from app.core.dependencies import get_current_active_user, require_payer
+from app.core.dependencies import get_current_active_user, may_pay, require_payer
 from app.db.session import get_db
 from app.models.user import User
+from app.schemas.daily_report import WorkerReport
 from app.schemas.reports import (
     DailyProductionSummaryItem,
     InventoryReportItem,
@@ -18,9 +19,14 @@ from app.schemas.reports import (
     WorkerHeldStockReportItem,
     WorkerWiseWorkItem,
 )
+from app.services.daily_report_service import DailyReportService
+from app.services.excel import XLSX
+from app.services.export_service import ExportService
 from app.services.reports_service import ReportsService
 
 router = APIRouter()
+
+MOST_EXPORT_DAYS = 366
 
 
 @router.get("/daily-production", response_model=List[DailyProductionSummaryItem], summary="Daily production summary report")
@@ -159,3 +165,30 @@ def get_worker_earnings_report(
 ) -> List[WorkerEarningsSummaryItem]:
     service = ReportsService(db)
     return service.get_worker_earnings_report(worker_id=worker_id)
+
+
+@router.get("/daily-workers", response_model=List[WorkerReport], summary="What each worker was given and made on a day")
+def get_daily_workers(
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
+    day: Annotated[date, Query()],
+) -> List[WorkerReport]:
+    return DailyReportService(db).workers(day, day, with_amounts=may_pay(current_user))
+
+
+@router.get("/daily-workers.xlsx", response_class=Response, summary="Material given and work done, as an Excel file")
+def export_daily_workers(
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
+    start: Annotated[date, Query()],
+    end: Annotated[date, Query()],
+) -> Response:
+    if end < start:
+        raise HTTPException(status_code=422, detail="The last day is before the first day.")
+    if (end - start).days >= MOST_EXPORT_DAYS:
+        raise HTTPException(status_code=422, detail="Choose 366 days or fewer.")
+    return Response(
+        ExportService(db).daily_workers(start, end, with_amounts=may_pay(current_user)),
+        media_type=XLSX,
+        headers={"Content-Disposition": f'attachment; filename="factory-report-{start}-to-{end}.xlsx"'},
+    )

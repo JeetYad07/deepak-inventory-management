@@ -39,6 +39,19 @@ export const en = {
     download: "Download video (6 MB)",
   },
 
+  report: {
+    title: "Daily report",
+    about: "What each worker was given and made in a day.",
+    nothing: "Nothing was recorded on this day.",
+    given: "Material given",
+    work: "Work done",
+    heldNow: "With the worker now",
+    excel: "Excel file",
+    from: "From",
+    to: "To",
+    download: "Download Excel",
+  },
+
   today: {
     title: "Today",
     earlier: "Earlier day",
@@ -215,6 +228,26 @@ export const en = {
     supervisorSaved: (name: string, login: string) => `Saved. ${name} signs in as ${login}.`,
   },
 
+  import: {
+    title: "Add from Excel",
+    about: "Add many workers, materials and products at once. Nothing already in the app is changed.",
+    template: "Download the template",
+    file: "Filled Excel file",
+    chosen: (name: string) => `Chosen: ${name}`,
+    chooseFirst: "Choose the filled Excel file first.",
+    check: "Check the file",
+    save: "Save all",
+    found: "New in this file",
+    products: "Products",
+    sizes: "Sizes",
+    nothingNew: "There is nothing new in this file.",
+    correct: "Correct these in Excel, then choose the file again. Nothing is saved yet.",
+    skipped: (count: number) => `Already in the app, left out: ${count}`,
+    place: (sheet: string, row: number) => `${sheet}, line ${row}`,
+    saved: (workers: number, materials: number, products: number, sizes: number) =>
+      `Added: ${workers} workers, ${materials} materials, ${products} products, ${sizes} sizes.`,
+  },
+
   setup: {
     title: "Factory setup",
     hint: "Fill these in from top to bottom the first time.",
@@ -369,6 +402,19 @@ export const hinglish: Texts = {
     video: "App ka video dekho",
     videoHint: "4 minute mein poori app, Hindi mein.",
     download: "Video download karo (6 MB)",
+  },
+
+  report: {
+    title: "Roz ka hisaab",
+    about: "Kis karigar ko kitna maal diya, aur kitna kaam kiya.",
+    nothing: "Is din kuch nahi likha gaya.",
+    given: "Maal diya",
+    work: "Kaam kiya",
+    heldNow: "Abhi karigar ke paas",
+    excel: "Excel file",
+    from: "Kab se",
+    to: "Kab tak",
+    download: "Excel download karo",
   },
 
   today: {
@@ -545,6 +591,26 @@ export const hinglish: Texts = {
     canPay: "Karigar ko paisa de sakta hai",
     canPayHint: "Sab karigar ka hisaab dikhega, aur payment save kar payega.",
     supervisorSaved: (name, login) => `Save ho gaya. ${name} ka login naam ${login} hai.`,
+  },
+
+  import: {
+    title: "Excel se jodo",
+    about: "Bahut saare karigar, maal aur product ek saath jodo. Jo pehle se app mein hai woh nahi badlega.",
+    template: "Khaali Excel file lo",
+    file: "Bhari hui Excel file",
+    chosen: (name) => `Chuni hui file: ${name}`,
+    chooseFirst: "Pehle bhari hui Excel file chuno.",
+    check: "File check karo",
+    save: "Sab save karo",
+    found: "File mein naya",
+    products: "Product",
+    sizes: "Size",
+    nothingNew: "File mein kuch naya nahi hai.",
+    correct: "Excel mein yeh theek karo, phir file dobara chuno. Abhi kuch save nahi hua.",
+    skipped: (count) => `Pehle se hai, chhod diya: ${count}`,
+    place: (sheet, row) => `${sheet}, line ${row}`,
+    saved: (workers, materials, products, sizes) =>
+      `Jud gaya: ${workers} karigar, ${materials} maal, ${products} product, ${sizes} size.`,
   },
 
   setup: {

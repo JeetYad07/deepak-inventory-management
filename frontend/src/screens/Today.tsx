@@ -5,7 +5,7 @@ import { useLoad, useOnReturn } from "../hooks";
 import { ArrowIcon, WarningIcon } from "../icons";
 import { useText } from "../language";
 import type { Dashboard, SizeMaterial } from "../types";
-import { GuideLink, Loaded } from "../ui";
+import { GuideLink, Loaded, ReportLink } from "../ui";
 import type { ProductRow } from "./Charts";
 
 export function Today() {
@@ -35,6 +35,7 @@ export function Today() {
   return (
     <>
       <DaySwitch day={day} today={today} onMove={(days) => open(moveDay(day, days))} />
+      <ReportLink />
       <Loaded from={{ ...figures, data: shown && [shown] }} empty="">
         {([data]) => <Shown data={data} day={day} today={today} onDay={openFromChart} />}
       </Loaded>
