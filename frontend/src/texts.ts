@@ -39,6 +39,19 @@ export const en = {
     download: "Download video (6 MB)",
   },
 
+  report: {
+    title: "Daily report",
+    about: "What each worker was given and made in a day.",
+    nothing: "Nothing was recorded on this day.",
+    given: "Material given",
+    work: "Work done",
+    heldNow: "With the worker now",
+    excel: "Excel file",
+    from: "From",
+    to: "To",
+    download: "Download Excel",
+  },
+
   today: {
     title: "Today",
     earlier: "Earlier day",
@@ -369,6 +382,19 @@ export const hinglish: Texts = {
     video: "App ka video dekho",
     videoHint: "4 minute mein poori app, Hindi mein.",
     download: "Video download karo (6 MB)",
+  },
+
+  report: {
+    title: "Roz ka hisaab",
+    about: "Kis karigar ko kitna maal diya, aur kitna kaam kiya.",
+    nothing: "Is din kuch nahi likha gaya.",
+    given: "Maal diya",
+    work: "Kaam kiya",
+    heldNow: "Abhi karigar ke paas",
+    excel: "Excel file",
+    from: "Kab se",
+    to: "Kab tak",
+    download: "Excel download karo",
   },
 
   today: {

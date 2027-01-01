@@ -9,6 +9,7 @@ import { Account } from "./screens/Account";
 import { Login } from "./screens/Login";
 import { Material } from "./screens/Material";
 import { Production } from "./screens/Production";
+import { Report } from "./screens/Report";
 import { Setup } from "./screens/setup/Setup";
 import { Stock } from "./screens/Stock";
 import { Today } from "./screens/Today";
@@ -161,6 +162,7 @@ export function App() {
         <SavedContext.Provider value={setSaved}>
           <Shell page={page} userName={user.full_name} isOwner={user.role === "OWNER"} mayPay={mayPay(user)}>
             {page === "today" && <Today />}
+            {page === "report" && <Report />}
             {page === "work" && <Work />}
             {page === "material" && <Material />}
             {page === "production" && <Production />}

@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { guideUrl, VIDEO, type Guide } from "./guide";
 import { useMasters, type useSave } from "./hooks";
-import { EyeIcon, Tick, type Tab } from "./icons";
+import { ArrowIcon, EyeIcon, Tick, type Tab } from "./icons";
 import { setLanguage, useLanguage, useText } from "./language";
 
 export function LanguageSwitch() {
@@ -122,10 +122,10 @@ export function PasswordField(props: {
   );
 }
 
-export function DateField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+export function DateField(props: { label: string; value: string; max?: string; onChange: (v: string) => void }) {
   return (
-    <Field label={label}>
-      <input type="date" required value={value} onChange={(e) => onChange(e.target.value)} />
+    <Field label={props.label}>
+      <input type="date" required value={props.value} max={props.max} onChange={(e) => props.onChange(e.target.value)} />
     </Field>
   );
 }
@@ -283,6 +283,22 @@ export function TabTitle({ tab }: { tab: Tab }) {
     <div>
       <PageTitle guide={tab}>{t[tab].title}</PageTitle>
       <p className="hint">{t[tab].about}</p>
+    </div>
+  );
+}
+
+/** The way to each worker's day, from the pages where it is written down. */
+export function ReportLink() {
+  const t = useText();
+  return (
+    <div className="ruled">
+      <a className="line" href="#/report">
+        <span className="line-name">
+          {t.report.title}
+          <small>{t.report.about}</small>
+        </span>
+        <ArrowIcon to="right" />
+      </a>
     </div>
   );
 }

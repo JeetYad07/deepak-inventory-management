@@ -5,7 +5,7 @@ import { useLoad, useMasters, useSave } from "../hooks";
 import { useText } from "../language";
 import { inUseOrTyped, withLeavers } from "../lists";
 import type { HeldItem, RecipeItem, SegregationBatch, Stock } from "../types";
-import { Choice, DateField, Field, Line, Loaded, Picker, QuantityLine, SaveForm, SizePicker, TabTitle } from "../ui";
+import { Choice, DateField, Field, Line, Loaded, Picker, QuantityLine, ReportLink, SaveForm, SizePicker, TabTitle } from "../ui";
 
 export function Material() {
   const [part, setPart] = useState<"give" | "back" | "in">("give");
@@ -13,6 +13,7 @@ export function Material() {
   return (
     <>
       <TabTitle tab="material" />
+      <ReportLink />
       <Choice
         options={[["give", t.material.give], ["back", t.material.takeBack], ["in", t.material.addToStock]]}
         value={part}

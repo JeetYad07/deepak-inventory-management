@@ -5,7 +5,7 @@ import { useLoad, useMasters, useSave } from "../hooks";
 import { useText } from "../language";
 import { addRecent, keepTyped, LONG_LIST, matching, readRecent, recentFirst } from "../lists";
 import type { WorkEntry } from "../types";
-import { Choice, DateField, Line, Loaded, Notice, Picker, QuantityLine, SaveForm, SearchField, SizePicker, TabTitle } from "../ui";
+import { Choice, DateField, Line, Loaded, Notice, Picker, QuantityLine, ReportLink, SaveForm, SearchField, SizePicker, TabTitle } from "../ui";
 
 export function Work() {
   const { workers, workTypes, sizeKeys } = useMasters();
@@ -64,6 +64,7 @@ export function Work() {
   return (
     <>
       <TabTitle tab="work" />
+      <ReportLink />
       <Choice options={[["worker", t.work.oneWorker], ["operation", t.work.oneOperation]]} value={mode} onChange={changeMode} />
       <SaveForm saving={saving} button={t.work.save} onSave={onSave}>
         <DateField label={t.date} value={date} onChange={setDate} />

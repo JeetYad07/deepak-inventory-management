@@ -160,3 +160,18 @@ export type Earnings = {
 };
 
 export type Payment = { id: string; payment_number: string; paid_by_name: string; payment_date: string; amount: string; payment_mode: "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE"; cancelled_at: string | null; cancelled_by_name: string | null; cancel_reason: string | null };
+
+export type MaterialLine = { product_name: string; size_name: string; component_name: string; quantity: string; unit: string };
+
+export type WorkerReport = {
+  worker_id: string;
+  worker_code: string;
+  worker_name: string;
+  given: MaterialLine[];
+  moved: (MaterialLine & { movement_type: "CONSUMPTION" | "RETURN" | "SCRAP" })[];
+  /** Amounts are empty for someone who may not see wages. */
+  work: { product_name: string; size_name: string; work_type_name: string; quantity: string; unit: string; amount: string | null }[];
+  /** As of now, whichever day the rest is from. */
+  held_now: MaterialLine[];
+  work_amount: string | null;
+};
