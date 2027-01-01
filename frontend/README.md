@@ -29,6 +29,7 @@ The browser only calls `/api` on its own address, and Vite passes that on to the
 | Page | Address | Owner | Supervisor |
 |---|---|---|---|
 | Aaj (figures of the day) | `#/today` | first page | no |
+| Roz ka hisaab (each worker's day) | `#/report` | yes | yes |
 | Kaam, Maal, Production, Stock | `#/work`, `#/material`, `#/production`, `#/stock` | yes | yes, starts on Kaam |
 | Paisa (wages and payments) | `#/wages` | yes | only if the owner allows it in Account |
 | Account | `#/account` | yes | yes |

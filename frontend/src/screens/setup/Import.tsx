@@ -40,7 +40,6 @@ export function Import() {
     <>
       <p className="hint">{t.import.about}</p>
       <div className="panel">
-        <Notice notice={template.notice} />
         <button
           type="button"
           className="primary navy"
@@ -54,6 +53,7 @@ export function Import() {
         >
           {t.import.template}
         </button>
+        {template.notice && <Notice notice={template.notice} />}
       </div>
       <SaveForm saving={sending} button={ready ? t.import.save : t.import.check} onSave={send}>
         <Field label={t.import.file}>
