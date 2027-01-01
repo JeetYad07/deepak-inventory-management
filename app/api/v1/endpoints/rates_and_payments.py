@@ -1,6 +1,6 @@
 import uuid
 from typing import Annotated, List, Optional
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.dependencies import (
@@ -23,6 +23,8 @@ from app.schemas.daily_work import (
     WorkerPaymentResponse,
 )
 from app.services.daily_work_service import DailyWorkService
+from app.services.excel import XLSX
+from app.services.export_service import ExportService
 
 # Router for /work-rates
 rates_router = APIRouter()
@@ -114,6 +116,20 @@ def get_wage_slip(
     month: Annotated[str, Query(pattern=r"^20\d\d-(0[1-9]|1[0-2])$", description="Like 2026-12")],
 ) -> WageSlip:
     return DailyWorkService(db).wage_slip(id, month)
+
+
+@payments_router.get("/workers/{id}/monthly-work.xlsx", response_class=Response, summary="One month of a worker's work, as an Excel file")
+def export_worker_month(
+    id: uuid.UUID,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(require_payer)],
+    month: Annotated[str, Query(pattern=r"^20\d\d-(0[1-9]|1[0-2])$", description="Like 2026-12")],
+) -> Response:
+    return Response(
+        ExportService(db).worker_month(id, month),
+        media_type=XLSX,
+        headers={"Content-Disposition": f'attachment; filename="work-{month}.xlsx"'},
+    )
 
 
 @payments_router.get("/workers/{id}/earnings", response_model=WorkerEarningsResponse, summary="Get worker earnings and balance summary")

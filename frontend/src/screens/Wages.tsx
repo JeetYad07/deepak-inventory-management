@@ -154,10 +154,34 @@ function WageSlip({ workerId, payments }: { workerId: string; payments: Payment[
   return (
     <>
       <h3>{t.slip.title}</h3>
-      <Picker label={t.slip.month} value={month} onChange={setMonth} options={recentMonths(today).map((id) => ({ id, name: monthName(id) }))} />
+      <Picker label={t.slip.month} value={month} onChange={setMonth} options={recentMonths(today, 12).map((id) => ({ id, name: monthName(id) }))} />
       <Loaded from={{ ...slip, data: slip.data && [slip.data] }} empty={t.slip.empty}>
-        {([s]) => (isEmpty(s) ? <p className="quiet">{t.slip.empty}</p> : <SlipLines slip={s} today={today} />)}
+        {([s]) => (isEmpty(s) ? <p className="quiet">{t.slip.empty}</p> : (
+          <>
+            <SlipLines slip={s} today={today} />
+            <WorkDownload workerId={workerId} slip={s} />
+          </>
+        ))}
       </Loaded>
+    </>
+  );
+}
+
+/** What the worker did in the slip's month, in totals and day by day. */
+export function WorkDownload({ workerId, slip }: { workerId: string; slip: Slip }) {
+  const { busy, notice, save } = useSave();
+  const t = useText();
+  if (Number(slip.earned) === 0) return null;
+  const get = async () => {
+    await download(`/workers/${workerId}/monthly-work.xlsx?month=${slip.month}`, `${slip.worker_name}-${slip.month}.xlsx`);
+    return null;
+  };
+  return (
+    <>
+      <button type="button" className="primary navy" disabled={busy} onClick={() => void save(get)}>
+        {t.slip.workExcel}
+      </button>
+      {notice && <Notice notice={notice} />}
     </>
   );
 }

@@ -329,6 +329,7 @@ export const en = {
     advance: (day: string) => `Paid ahead up to ${day}`,
     empty: "Nothing earned or paid in this month.",
     send: "Send on WhatsApp",
+    workExcel: "Download work as Excel",
     pickPerson: "No mobile number is saved for this worker, so choose the person in WhatsApp.",
   },
   wages: {
@@ -695,6 +696,7 @@ export const hinglish: Texts = {
     advance: (day) => `${day} tak advance`,
     empty: "Is mahine ka koi hisaab nahi hai.",
     send: "WhatsApp par bhejo",
+    workExcel: "Kaam ki Excel download karo",
     pickPerson: "Is karigar ka mobile number save nahi hai, isliye WhatsApp mein naam chuno.",
   },
   wages: {
