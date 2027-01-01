@@ -92,6 +92,22 @@ describe("server errors", () => {
     expect(say("The last day is before the first day.")).toBe("Aakhri din pehle din se pehle hai. Dobara chuno.");
     expect(say("Choose 366 days or fewer.")).toBe("366 din ya usse kam chuno.");
   });
+  it("explains mistakes in an Excel file", () => {
+    const say = (m: string) => translateServerError(m, "hinglish");
+    expect(say("This file cannot be read. Save it as .xlsx and try again.")).toBe("Yeh file khul nahi rahi. .xlsx mein save karke phir se karo.");
+    expect(say("This is not the app's Excel template. Download it and fill that in.")).toBe("Yeh app wali Excel file nahi hai. Khaali file download karke usi mein bharo.");
+    expect(say("The file is too large. Use 2 MB or less.")).toBe("File bahut badi hai. 2 MB tak ki file do.");
+    expect(say("Too many rows. Use 1000 or fewer in each sheet.")).toBe("Ek sheet mein 1000 line tak hi bharo.");
+    expect(say("Name is missing.")).toBe("Naam nahi likha.");
+    expect(say("Size is missing.")).toBe("Size nahi likha.");
+    expect(say("Repeated in this file.")).toBe("Yeh file mein do baar hai.");
+    expect(say("Date is not clear. Write it like 31/12/2026.")).toBe("Date samajh nahi aayi. Aise likho: 31/12/2026.");
+    expect(say("Unit must be one of PCS, KG, GRAM, METER, LITRE.")).toBe("Naap inme se likho: PCS, KG, GRAM, METER, LITRE.");
+    expect(say("Piece weight must be a number above 0.")).toBe("Ek piece ka wazan 0 se zyada number mein likho.");
+    expect(say("This text is too long.")).toBe("Yeh bahut lamba likha hai. Chhota karo.");
+    expect(say("This material is already saved with the unit KG.")).toBe("Yeh maal pehle se KG mein save hai.");
+    expect(say("Already in the app.")).toBe("Pehle se app mein hai.");
+  });
   it("leaves English alone", () => {
     expect(translateServerError(stock, "en")).toBe(stock);
   });

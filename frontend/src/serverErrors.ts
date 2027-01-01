@@ -193,6 +193,71 @@ export const RULES: Rule[] = [
     say: () => "366 din ya usse kam chuno.",
   },
   {
+    source: "This file cannot be read.",
+    match: /^This file cannot be read/,
+    say: () => "Yeh file khul nahi rahi. .xlsx mein save karke phir se karo.",
+  },
+  {
+    source: "This is not the app's Excel template.",
+    match: /^This is not the app's Excel template/,
+    say: () => "Yeh app wali Excel file nahi hai. Khaali file download karke usi mein bharo.",
+  },
+  {
+    source: "The file is too large.",
+    match: /^The file is too large/,
+    say: () => "File bahut badi hai. 2 MB tak ki file do.",
+  },
+  {
+    source: "Too many rows.",
+    match: /^Too many rows/,
+    say: () => "Ek sheet mein 1000 line tak hi bharo.",
+  },
+  {
+    source: "Name is missing.",
+    match: /^Name is missing/,
+    say: () => "Naam nahi likha.",
+  },
+  {
+    source: "Size is missing.",
+    match: /^Size is missing/,
+    say: () => "Size nahi likha.",
+  },
+  {
+    source: "Repeated in this file.",
+    match: /^Repeated in this file/,
+    say: () => "Yeh file mein do baar hai.",
+  },
+  {
+    source: "Date is not clear.",
+    match: /^Date is not clear/,
+    say: () => "Date samajh nahi aayi. Aise likho: 31/12/2026.",
+  },
+  {
+    source: "Unit must be one of ",
+    match: /^Unit must be one of (.+)\.$/,
+    say: (units) => `Naap inme se likho: ${units}.`,
+  },
+  {
+    source: "Piece weight must be a number above 0.",
+    match: /^Piece weight must be a number above 0/,
+    say: () => "Ek piece ka wazan 0 se zyada number mein likho.",
+  },
+  {
+    source: "This text is too long.",
+    match: /^This text is too long/,
+    say: () => "Yeh bahut lamba likha hai. Chhota karo.",
+  },
+  {
+    source: "This material is already saved with the unit ",
+    match: /^This material is already saved with the unit (.+)\.$/,
+    say: (unit) => `Yeh maal pehle se ${unit} mein save hai.`,
+  },
+  {
+    source: "Already in the app.",
+    match: /^Already in the app/,
+    say: () => "Pehle se app mein hai.",
+  },
+  {
     match: /should have no more than (\d+) decimal places/,
     say: (places) => `Point ke baad ${places} number tak hi likho.`,
   },
