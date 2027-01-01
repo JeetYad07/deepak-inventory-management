@@ -50,6 +50,8 @@ async def sqlalchemy_exception_handler(request: Request, exc: SQLAlchemyError):
     )
 
 
+# Some uptime monitors send HEAD. It stays off the database, so that checks do not keep Neon awake
+@app.head("/health", include_in_schema=False)
 @app.get("/health", tags=["System"])
 def health_check():
     return {

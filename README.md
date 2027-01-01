@@ -440,4 +440,6 @@ For 4-5 people a day, stay on Render and Neon and move both to paid plans. Price
 2. **Neon, pay as you go:** move the project to the Launch plan and set its history to 7 days. About $8 a month is an estimate, for 10 active hours a day at the smallest size (0.25 CU).
 3. **Backups:** turn on the nightly backup from [the design](docs/superpowers/specs/2026-12-25-daily-backup-design.md) before real wages are entered. An Excel export is not a backup, because it cannot be loaded back.
 
+On Render's free plan, an uptime monitor such as UptimeRobot can keep the app awake by opening `/health` every 5 minutes. That address does not use the database. It uses up to 744 of the 750 free hours a month, so keep only one free service in that Render account.
+
 To start cheaper, do steps 1 and 3 first: the free Neon plan keeps only 6 hours of history, so the nightly backup matters more there. Render's own `onrender.com` address is enough; a domain name is optional.
