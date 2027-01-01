@@ -4,9 +4,10 @@ from typing import Annotated, List, Optional
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
-from app.core.dependencies import get_current_active_user, require_payer
+from app.core.dependencies import get_current_active_user, may_pay, require_payer
 from app.db.session import get_db
 from app.models.user import User
+from app.schemas.daily_report import WorkerReport
 from app.schemas.reports import (
     DailyProductionSummaryItem,
     InventoryReportItem,
@@ -18,6 +19,7 @@ from app.schemas.reports import (
     WorkerHeldStockReportItem,
     WorkerWiseWorkItem,
 )
+from app.services.daily_report_service import DailyReportService
 from app.services.reports_service import ReportsService
 
 router = APIRouter()
@@ -159,3 +161,12 @@ def get_worker_earnings_report(
 ) -> List[WorkerEarningsSummaryItem]:
     service = ReportsService(db)
     return service.get_worker_earnings_report(worker_id=worker_id)
+
+
+@router.get("/daily-workers", response_model=List[WorkerReport], summary="What each worker was given and made on a day")
+def get_daily_workers(
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
+    day: Annotated[date, Query()],
+) -> List[WorkerReport]:
+    return DailyReportService(db).workers(day, day, with_amounts=may_pay(current_user))

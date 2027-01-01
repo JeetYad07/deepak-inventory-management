@@ -78,11 +78,16 @@ require_owner = RoleChecker([UserRole.OWNER])
 require_supervisor_or_owner = RoleChecker([UserRole.OWNER, UserRole.SUPERVISOR])
 
 
+def may_pay(user: User) -> bool:
+    """Who may see wages: the owner, and supervisors the owner lets pay workers."""
+    return user.role == UserRole.OWNER or user.can_pay
+
+
 def require_payer(
     current_user: Annotated[User, Depends(get_current_active_user)]
 ) -> User:
     """The owner, and supervisors the owner lets pay workers."""
-    if current_user.role != UserRole.OWNER and not current_user.can_pay:
+    if not may_pay(current_user):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="User does not have sufficient permissions. The owner can let a supervisor pay workers."
