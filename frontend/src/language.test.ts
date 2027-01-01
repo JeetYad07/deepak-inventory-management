@@ -87,6 +87,11 @@ describe("server errors", () => {
     expect(say("Password cannot be longer than 72 bytes.")).toBe("Password bahut lamba hai.");
     expect(say("This password is a published example. Choose another.")).toBe("Yeh password sabko pata hai. Doosra rakho.");
   });
+  it("explains a wrong choice of days", () => {
+    const say = (m: string) => translateServerError(m, "hinglish");
+    expect(say("The last day is before the first day.")).toBe("Aakhri din pehle din se pehle hai. Dobara chuno.");
+    expect(say("Choose 366 days or fewer.")).toBe("366 din ya usse kam chuno.");
+  });
   it("leaves English alone", () => {
     expect(translateServerError(stock, "en")).toBe(stock);
   });

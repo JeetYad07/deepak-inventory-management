@@ -183,6 +183,16 @@ export const RULES: Rule[] = [
     say: () => "Is ginti ka jawab pehle hi de diya gaya hai.",
   },
   {
+    source: "The last day is before the first day.",
+    match: /^The last day is before the first day/,
+    say: () => "Aakhri din pehle din se pehle hai. Dobara chuno.",
+  },
+  {
+    source: "Choose 366 days or fewer.",
+    match: /^Choose 366 days or fewer/,
+    say: () => "366 din ya usse kam chuno.",
+  },
+  {
     match: /should have no more than (\d+) decimal places/,
     say: (places) => `Point ke baad ${places} number tak hi likho.`,
   },
