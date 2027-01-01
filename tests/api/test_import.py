@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 from io import BytesIO
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -65,7 +65,9 @@ def test_template_is_accepted_empty(client, owner_headers, send):
     assert template.status_code == 200
     sheets = load_workbook(BytesIO(template.content))
     assert sheets.sheetnames == ["Workers", "Materials", "Products", "How to fill"]
-    assert sheets["Workers"]["B2"].number_format == "@"
+    # Text, or Excel turns a size such as 10-12 into a date and may swap the day and month of a real one
+    text = {(s.title, c.column_letter) for s in sheets for c in s[2] if c.number_format == "@"}
+    assert text == {("Workers", x) for x in "ABCD"} | {("Materials", x) for x in "AB"} | {("Products", x) for x in "AB"}
     r = result(send(template.content))
     assert counts(r) == (0, 0, 0, 0) and r["mistakes"] == r["skipped"] == []
 
@@ -118,9 +120,24 @@ def test_one_mistake_saves_nothing(send, saved):
 
 def test_same_name_other_phone_is_another_worker(send, saved):
     send(book(Workers=[["Ramesh", "111"]]), save=True)
-    r = result(send(book(Workers=[["ramesh", "222"], ["RAMESH", "1 1-1"], ["Ramesh"]]), save=True))
-    assert r["workers"] == 2 and [n["row"] for n in r["skipped"]] == [3]
-    assert sorted(w["phone"] or "" for w in saved("workers")) == ["", "111", "222"]
+    r = result(send(book(Workers=[["ramesh", "222"], ["RAMESH", "1 1-1"]]), save=True))
+    assert r["workers"] == 1 and [n["row"] for n in r["skipped"]] == [3]
+    assert sorted(w["phone"] for w in saved("workers")) == ["111", "222"]
+
+
+@pytest.mark.parametrize("in_app, in_file", [(None, "111"), ("111", None)])
+def test_phone_on_one_side_only_never_makes_a_second_worker(send, saved, in_app, in_file):
+    send(book(Workers=[["Ramesh", in_app]]), save=True)
+    r = result(send(book(Workers=[["Ramesh", in_file]]), save=True))
+    assert [n["message"] for n in r["mistakes"]] == [SAME_NAME]
+    assert r["saved"] is False and len(saved("workers")) == 1
+
+
+@pytest.mark.parametrize("phone", ["9876543210", "09876543210", "919876543210", "(98765) 43210"])
+def test_one_phone_written_differently_is_one_worker(send, saved, phone):
+    send(book(Workers=[["Ramesh", "+91 98765 43210"]]), save=True)
+    assert len(result(send(book(Workers=[["Ramesh", phone]]), save=True))["skipped"]) == 1
+    assert len(saved("workers")) == 1
 
 
 @pytest.mark.parametrize("phone", [9876543210, 9876543210.0])
@@ -143,6 +160,8 @@ def test_new_size_joins_existing_product(send, saved):
     assert [s["size_name"] for s in pen["sizes"]] == ["10ml", "20"]
 
 
+SAME_NAME = "A worker with this name is already in the app. Write the same phone number in both places."
+TURNED = "Excel changed this to a date. Make the cell text and type it again."
 UNITS = "Unit must be one of PCS, KG, GRAM, METER, LITRE."
 WEIGHT = "Piece weight must be a number above 0."
 
@@ -162,6 +181,8 @@ WEIGHT = "Piece weight must be a number above 0."
     ("Products", [["Pen", "10ml", "heavy"]], WEIGHT),
     ("Products", [["Pen", "10ml", "nan"]], WEIGHT),
     ("Products", [["Pen", "10ml", 10**9]], WEIGHT),
+    ("Products", [["Pen", datetime(2026, 12, 10)]], TURNED),
+    ("Materials", [[datetime(2026, 12, 10)]], TURNED),
     ("Workers", [["R" * 256]], "This text is too long."),
     ("Workers", [["Ramesh", "1" * 51]], "This text is too long."),
     ("Products", [["Pen", "1" * 51]], "This text is too long."),

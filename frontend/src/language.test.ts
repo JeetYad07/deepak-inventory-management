@@ -106,6 +106,8 @@ describe("server errors", () => {
     expect(say("Piece weight must be a number above 0.")).toBe("Ek piece ka wazan 0 se zyada number mein likho.");
     expect(say("This text is too long.")).toBe("Yeh bahut lamba likha hai. Chhota karo.");
     expect(say("This material is already saved with the unit KG.")).toBe("Yeh maal pehle se KG mein save hai.");
+    expect(say("Excel changed this to a date. Make the cell text and type it again.")).toBe("Excel ne isse date bana diya. Cell ko Text karke dobara likho.");
+    expect(say("A worker with this name is already in the app. Write the same phone number in both places.")).toBe("Is naam ka karigar pehle se app mein hai. Dono jagah ek hi phone number likho.");
     expect(say("Already in the app.")).toBe("Pehle se app mein hai.");
   });
   it("leaves English alone", () => {

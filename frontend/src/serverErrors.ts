@@ -253,6 +253,16 @@ export const RULES: Rule[] = [
     say: (unit) => `Yeh maal pehle se ${unit} mein save hai.`,
   },
   {
+    source: "Excel changed this to a date.",
+    match: /^Excel changed this to a date/,
+    say: () => "Excel ne isse date bana diya. Cell ko Text karke dobara likho.",
+  },
+  {
+    source: "A worker with this name is already in the app.",
+    match: /^A worker with this name is already in the app/,
+    say: () => "Is naam ka karigar pehle se app mein hai. Dono jagah ek hi phone number likho.",
+  },
+  {
     source: "Already in the app.",
     match: /^Already in the app/,
     say: () => "Pehle se app mein hai.",

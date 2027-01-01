@@ -1,5 +1,5 @@
 import re
-from datetime import date, datetime
+from datetime import date, datetime, time
 from decimal import Decimal, InvalidOperation
 from io import BytesIO
 from typing import Dict, List, Optional, Tuple
@@ -27,6 +27,9 @@ HEADINGS = {
     "Materials": ["Name", "Unit"],
     "Products": ["Product", "Size", "Piece weight in grams"],
 }
+# Every column a person types words, phones or dates in. Excel would otherwise drop the first 0 of a phone,
+# turn a size such as 10-12 into a date, and read 05/06 as 6 May where that is the custom.
+TEXT_COLUMNS = {"Workers": 4, "Materials": 2, "Products": 2}
 HOW_TO_FILL = [
     "Fill in the sheets Workers, Materials and Products. Leave a sheet empty if you do not need it.",
     "Do not change the headings in the first row.",
@@ -52,11 +55,12 @@ def template() -> bytes:
     for title, headings in HEADINGS.items():
         add_sheet(book, title, headings, [])
     add_sheet(book, "How to fill", ["How to fill this file"], [[line] for line in HOW_TO_FILL])
-    # Excel would drop the first 0 of a phone number, so that column has to be text before anyone types.
-    # Only a normal workbook can format cells that are still empty.
+    # Only a normal workbook can format cells that are still empty
     filled = load_workbook(BytesIO(to_bytes(book)))
-    for row in range(2, MOST_ROWS + 2):
-        filled["Workers"].cell(row, 2).number_format = "@"
+    for title, columns in TEXT_COLUMNS.items():
+        for row in range(2, MOST_ROWS + 2):
+            for column in range(1, columns + 1):
+                filled[title].cell(row, column).number_format = "@"
     filled["How to fill"].column_dimensions["A"].width = 95
     return to_bytes(filled)
 
@@ -90,9 +94,9 @@ def _rows(sheet) -> List[Tuple[int, tuple]]:
     for number, cells in enumerate(sheet.iter_rows(max_col=len(headings), values_only=True), start=1):
         cells = tuple(cells) + (None,) * (len(headings) - len(cells))
         if number == 1:
-            if [_text(c) for c in cells] != headings:
+            if [str(c or "").strip() for c in cells] != headings:
                 raise _refuse("This is not the app's Excel template. Download it and fill that in.")
-        elif any(_text(c) for c in cells):
+        elif any(c is not None and str(c).strip() for c in cells):
             if len(rows) == MOST_ROWS:
                 raise _refuse("Too many rows. Use 1000 or fewer in each sheet.")
             rows.append((number, cells))
@@ -104,6 +108,8 @@ def _refuse(message: str) -> HTTPException:
 
 
 def _text(value) -> str:
+    if isinstance(value, (date, time)):  # a datetime is a date too
+        raise Mistake("Excel changed this to a date. Make the cell text and type it again.")
     if isinstance(value, float) and value.is_integer():
         value = int(value)  # Excel keeps every number as a decimal
     return "" if value is None else str(value).strip()
@@ -141,7 +147,9 @@ def _weight(value) -> Optional[Decimal]:
 
 
 def _phone_key(phone: Optional[str]) -> str:
-    return re.sub(r"[\s-]", "", phone or "")
+    """The same number however it is written: +91 98765 43210, 098765-43210 or 9876543210."""
+    digits = re.sub(r"\D", "", phone or "")
+    return re.sub(r"^(91|0)(?=\d{10}$)", "", digits) or (phone or "").strip()
 
 
 def _checked(schema, **values):
@@ -214,6 +222,8 @@ class ImportService:
     def _worker_reader(self):
         rows = self.db.execute(select(Worker.worker_code, Worker.name, Worker.phone)).all()
         known = {(r.name.strip().lower(), _phone_key(r.phone)) for r in rows}
+        names = {name for name, _ in known}
+        without_phone = {name for name, phone in known if not phone}
         codes = _new_codes("W", [r.worker_code for r in rows])
         seen = set()
 
@@ -226,6 +236,11 @@ class ImportService:
                 raise AlreadyThere
             if key in seen:
                 raise Mistake("Repeated in this file.")
+            # Most likely the same person, and a second record would split their work and wages
+            if name.lower() in (without_phone if phone else names):
+                raise Mistake(
+                    "A worker with this name is already in the app. Write the same phone number in both places."
+                )
             if len(phone) > LONGEST_PHONE:
                 raise Mistake("This text is too long.")
             data = _checked(WorkerCreate, name=name, phone=phone or None, joining_date=_date(joined), notes=notes or None)
