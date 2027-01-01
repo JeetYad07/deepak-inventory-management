@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.core.dependencies import (
     get_current_active_user,
+    may_pay,
     require_owner,
     require_payer,
 )
@@ -122,11 +123,11 @@ def get_wage_slip(
 def export_worker_month(
     id: uuid.UUID,
     db: Annotated[Session, Depends(get_db)],
-    current_user: Annotated[User, Depends(require_payer)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
     month: Annotated[str, Query(pattern=r"^20\d\d-(0[1-9]|1[0-2])$", description="Like 2026-12")],
 ) -> Response:
     return Response(
-        ExportService(db).worker_month(id, month),
+        ExportService(db).worker_month(id, month, with_amounts=may_pay(current_user)),
         media_type=XLSX,
         headers={"Content-Disposition": f'attachment; filename="work-{month}.xlsx"'},
     )

@@ -3,8 +3,10 @@ import { download } from "../api";
 import { formatBalance, formatNumber, localDate } from "../helpers";
 import { useLoad, useOnReturn, useSave } from "../hooks";
 import { useText } from "../language";
-import type { MaterialLine, WorkerReport } from "../types";
-import { DateField, Line, Loaded, PageTitle, SaveForm } from "../ui";
+import { labelSameNames } from "../lists";
+import { monthName, recentMonths, usualMonth } from "../slip";
+import type { MaterialLine, SetupWorker, WorkerReport } from "../types";
+import { DateField, Line, Loaded, PageTitle, Picker, SaveForm } from "../ui";
 
 export function Report() {
   const t = useText();
@@ -13,6 +15,8 @@ export function Report() {
   const [chosen, setChosen] = useState<string | null>(null);
   const day = chosen ?? today;
   const report = useLoad<WorkerReport[]>(day ? `/reports/daily-workers?day=${day}` : null);
+  // Everyone, because someone who has left may still have worked in the month
+  const workers = useLoad<SetupWorker[]>("/workers?limit=1000");
   useOnReturn(() => {
     setToday(localDate());
     report.reload();
@@ -40,6 +44,10 @@ export function Report() {
       <h2>{t.report.excel}</h2>
       {/* A new day on the page is also the new start for the file */}
       <ExcelForm key={day} day={day} today={today} />
+      <h2>{t.report.workerMonth}</h2>
+      <Loaded from={{ ...workers, data: workers.data && [workers.data] }} empty="">
+        {([all]) => <WorkerMonthForm workers={all} today={today} />}
+      </Loaded>
     </>
   );
 }
@@ -60,6 +68,32 @@ function ExcelForm({ day, today }: { day: string; today: string }) {
     >
       <DateField label={t.report.from} value={from} max={today} onChange={setFrom} />
       <DateField label={t.report.to} value={to} max={today} onChange={setTo} />
+    </SaveForm>
+  );
+}
+
+/** One worker's work in a month. The server leaves rupees out for people who may not see wages. */
+export function WorkerMonthForm({ workers, today }: { workers: SetupWorker[]; today: string }) {
+  const t = useText();
+  const [workerId, setWorkerId] = useState("");
+  const [month, setMonth] = useState(() => usualMonth(today));
+  const saving = useSave();
+  const options = labelSameNames(workers).map((w) => ({
+    id: w.id,
+    name: w.status === "INACTIVE" ? t.material.hasLeft(w.name) : w.name,
+  }));
+  return (
+    <SaveForm
+      saving={saving}
+      button={t.report.download}
+      onSave={async () => {
+        const name = workers.find((w) => w.id === workerId)?.name;
+        await download(`/workers/${workerId}/monthly-work.xlsx?month=${month}`, `${name}-${month}.xlsx`);
+        return null;
+      }}
+    >
+      <Picker label={t.worker} value={workerId} onChange={setWorkerId} options={options} />
+      <Picker label={t.slip.month} value={month} onChange={setMonth} options={recentMonths(today, 12).map((id) => ({ id, name: monthName(id) }))} />
     </SaveForm>
   );
 }

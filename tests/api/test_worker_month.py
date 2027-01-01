@@ -60,11 +60,29 @@ def test_month_without_work_opens(factory):
     assert found["Month total"][1:] == [TOTALS] and found["Day by day"] == [DAYS]
 
 
-def test_only_people_who_may_pay(factory, test_supervisor, db):
-    assert ask(factory, headers=factory.supervisor).status_code == 403
+def test_rupees_only_for_people_who_may_pay(factory, test_supervisor, db):
+    factory.work({factory.fitting: 100, factory.packing: 40})
+    day = datetime(2026, 11, 20)
+    assert sheets(ask(factory, headers=factory.supervisor)) == {
+        "Month total": [
+            ["Ramesh (W-1), 2026-11", None, None, None, None],
+            TOTALS[:-1],
+            ["Pen", "10ml", "Fitting", 100, "PCS"],
+            ["Pen", "10ml", "Packing", 40, "PCS"],
+        ],
+        "Day by day": [
+            DAYS[:-2],
+            [day, "Pen", "10ml", "Fitting", 100, "PCS"],
+            [day, "Pen", "10ml", "Packing", 40, "PCS"],
+        ],
+    }
     test_supervisor.can_pay = True
     db.commit()
-    assert ask(factory, headers=factory.supervisor).status_code == 200
+    assert sheets(ask(factory, headers=factory.supervisor))["Month total"][-1][-1] == 240
+
+
+def test_needs_a_login(factory):
+    assert factory.client.get(f"{A}/workers/{factory.ramesh}/monthly-work.xlsx?month=2026-11").status_code == 401
 
 
 def test_unknown_worker_and_bad_month(factory):

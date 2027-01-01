@@ -194,7 +194,7 @@ Base URL: `/api/v1`
 | | GET | `/workers/{id}/material-balance` | Authenticated | View worker outstanding component balances |
 | | GET | `/workers/{id}/earnings` | OWNER, or a supervisor allowed to pay | Worker earnings, payments & balance summary |
 | | GET | `/workers/{id}/payments` | OWNER, or a supervisor allowed to pay | Worker payment transaction history |
-| | GET | `/workers/{id}/monthly-work.xlsx?month=` | OWNER, or a supervisor allowed to pay | One month of a worker's work, as an Excel file |
+| | GET | `/workers/{id}/monthly-work.xlsx?month=` | Authenticated | One month of a worker's work, as an Excel file; amounts only for people who may pay |
 | | GET | `/workers/{id}/wage-slip?month=` | OWNER, or a supervisor allowed to pay | One month in totals: left before, earned, paid, left at the end |
 | **Work Types** | GET | `/work-types` | Authenticated | List configurable operations |
 | | POST | `/work-types` | OWNER | Create new operation |
@@ -339,7 +339,7 @@ Under each worker in **Paisa** there is a monthly slip in totals, which can be s
 
 The owner's first page is **Aaj** (Today): what needs an answer, the day's production and wages, and the total still to pay. Below that are a chart of the last seven days, a chart of the products made in them, the workers of the day, and how long material will last. A size counts as low when its material covers less than three days, at the pace of the last thirty. The home icon leads back to it.
 
-**Roz ka hisaab** (Daily report), linked from Kaam, Maal and the owner's Aaj, shows for a chosen day what each worker was given and made, what came back, and what they still hold now. Pieces from different types of work are never added up, because the same piece passes through several. Rupees show only to people who may see wages. **Excel download karo** saves one day, or up to 366, as an Excel file with three sheets: material given, work done and a worker summary.
+**Roz ka hisaab** (Daily report), linked from Kaam, Maal and the owner's Aaj, shows for a chosen day what each worker was given and made, what came back, and what they still hold now. Pieces from different types of work are never added up, because the same piece passes through several. Rupees show only to people who may see wages. **Excel download karo** saves one day, or up to 366, as an Excel file with three sheets: material given, work done and a worker summary. At the bottom, everyone can download one worker's work for a month.
 
 Owners can add many workers, materials and products at once under **Factory setup > Excel se jodo**: download the template, fill it in, check it, then save. Import only adds. What is already in the app is left out, and one mistake means nothing is saved. Two workers with the same name are told apart by their phone number.
 
