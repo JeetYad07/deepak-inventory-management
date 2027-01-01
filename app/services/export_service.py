@@ -86,12 +86,13 @@ class ExportService:
         )
         return to_bytes(book)
 
-    def worker_month(self, worker_id: uuid.UUID, month: str) -> bytes:
+    def worker_month(self, worker_id: uuid.UUID, month: str, with_amounts: bool) -> bytes:
         """What one worker did in a month: in totals, and day by day."""
         worker = self.db.get(Worker, worker_id)
         if not worker:
             raise HTTPException(status_code=404, detail="Worker not found.")
         start, end = _month(month)
+        amounts = (DailyWorkEntry.applicable_rate, DailyWorkEntry.amount) if with_amounts else ()
         days = self.db.execute(
             select(
                 DailyWorkEntry.work_date,
@@ -100,8 +101,7 @@ class ExportService:
                 WorkType.name,
                 DailyWorkEntry.quantity,
                 DailyWorkEntry.unit,
-                DailyWorkEntry.applicable_rate,
-                DailyWorkEntry.amount,
+                *amounts,
             )
             .join(Product, DailyWorkEntry.product_id == Product.id)
             .join(ProductSize, DailyWorkEntry.product_size_id == ProductSize.id)
@@ -110,26 +110,29 @@ class ExportService:
             .order_by(DailyWorkEntry.work_date, Product.name, ProductSize.size_name, WorkType.name)
         ).all()
         sums: Dict[tuple, list] = {}
-        for _, product, size, work, quantity, unit, _, amount in days:
+        for _, product, size, work, quantity, unit, *money in days:
             line = sums.setdefault((product, size, work, unit), [Decimal("0"), Decimal("0")])
             line[0] += quantity
-            line[1] += amount
-        totals = [[product, size, work, q, unit, a] for (product, size, work, unit), (q, a) in sorted(sums.items())]
-        if totals:
+            line[1] += money[1] if with_amounts else 0
+        totals = [
+            [product, size, work, pieces, unit] + [amount] * with_amounts
+            for (product, size, work, unit), (pieces, amount) in sorted(sums.items())
+        ]
+        if totals and with_amounts:
             # Pieces are not added up, because the same piece passes through several types of work
             totals.append(["Total", None, None, None, None, sum(row[5] for row in totals)])
         book = Workbook(write_only=True)
         add_sheet(
             book,
             "Month total",
-            ["Product", "Size", "Type of work", "Pieces", "Unit", "Amount"],
+            ["Product", "Size", "Type of work", "Pieces", "Unit"] + ["Amount"] * with_amounts,
             totals,
             above=f"{worker.name} ({worker.worker_code}), {month}",
         )
         add_sheet(
             book,
             "Day by day",
-            ["Date", "Product", "Size", "Type of work", "Pieces", "Unit", "Rate", "Amount"],
+            ["Date", "Product", "Size", "Type of work", "Pieces", "Unit"] + ["Rate", "Amount"] * with_amounts,
             days,
         )
         return to_bytes(book)
