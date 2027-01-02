@@ -37,6 +37,11 @@ export const en = {
     video: "Watch how the app works",
     videoHint: "The whole app in 4 minutes, in Hindi.",
     download: "Download video (6 MB)",
+    pages: {
+      video: "Which page to use when",
+      videoHint: "One order from morning to evening, in 3 minutes, in Hindi.",
+      download: "Download video (4 MB)",
+    },
   },
 
   report: {
@@ -405,6 +410,11 @@ export const hinglish: Texts = {
     video: "App ka video dekho",
     videoHint: "4 minute mein poori app, Hindi mein.",
     download: "Video download karo (6 MB)",
+    pages: {
+      video: "Kaunsa page kab kholna hai?",
+      videoHint: "Ek order, subah se shaam tak, 3 minute mein, Hindi mein.",
+      download: "Video download karo (4 MB)",
+    },
   },
 
   report: {
