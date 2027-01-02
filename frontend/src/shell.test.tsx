@@ -173,6 +173,11 @@ describe("the account page", () => {
     expect(page(role)).toMatch(/<video controls="" playsInline="" preload="none"[^>]*src="[^"]+\.mp4"/);
     expect(page(role)).toMatch(/href="[^"]+\.mp4" download="factory-register\.mp4"/);
   });
+  it.each(["OWNER", "SUPERVISOR"] as const)("shows the %s which page to use when", (role) => {
+    expect(page(role)).toMatch(/Kaunsa page kab kholna hai\?.*<video [^>]*preload="none".*download="kaunsa-page-kab\.mp4"/s);
+    // Before signing in, one video is enough
+    expect(html(<Login onSignedIn={nothing} />)).not.toContain("kaunsa-page-kab");
+  });
   it("shows the same video above the login form", () => {
     const login = html(<Login onSignedIn={nothing} />);
     expect(login).toMatch(/App ka video dekho.*<video [^>]*preload="none".*download="factory-register\.mp4".*<form/s);

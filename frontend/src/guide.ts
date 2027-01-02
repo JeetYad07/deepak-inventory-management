@@ -1,5 +1,7 @@
 import poster from "./guide/video/poster.jpg";
 import video from "./guide/video/factory-register.mp4";
+import pagesPoster from "./guide/video/kaunsa-page-kab.jpg";
+import pagesVideo from "./guide/video/kaunsa-page-kab.mp4";
 import type { Language } from "./language";
 import { TAB_IDS } from "./pages";
 
@@ -14,3 +16,6 @@ export const guideUrl = (guide: Guide, language: Language) => FILES[`./guide/${l
 
 /** The whole app in one Hindi video, for both languages. Nothing but the picture is fetched until someone presses play. */
 export const VIDEO = { url: video, poster, fileName: "factory-register.mp4" };
+
+/** Why and when to use each page, told with one order. Made by factory-guide/tabs-video/make.sh, outside this repository. */
+export const PAGES_VIDEO = { url: pagesVideo, poster: pagesPoster, fileName: "kaunsa-page-kab.mp4" };

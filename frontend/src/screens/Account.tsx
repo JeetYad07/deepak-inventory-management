@@ -37,6 +37,10 @@ export function Account({ onSignOut }: { onSignOut: () => void }) {
           <h2>{t.guide.video}</h2>
           <Video />
         </section>
+        <section className="panel">
+          <h2>{t.guide.pages.video}</h2>
+          <Video pages />
+        </section>
         {user.role === "OWNER" && (
           <>
             <section className="panel">
